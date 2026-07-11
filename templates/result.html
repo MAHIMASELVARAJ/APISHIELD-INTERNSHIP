@@ -14,7 +14,13 @@
                 <div class="badge bg-dark-subtle text-dark mb-2">APIShield</div>
                 <h1 class="h3 fw-bold mb-0">Scan Result</h1>
             </div>
-            <a href="{{ url_for('index') }}" class="btn btn-outline-light">New Scan</a>
+            <div class="d-flex gap-2">
+                <form method="POST" action="{{ url_for('export_report') }}">
+                    <input type="hidden" name="api_url" value="{{ report.api_url }}">
+                    <button type="submit" class="btn btn-outline-info">Export Report</button>
+                </form>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-light">New Scan</a>
+            </div>
         </div>
 
         <div class="row g-4">
