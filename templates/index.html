@@ -41,6 +41,38 @@
                                     </button>
                                 </div>
                             </form>
+
+                            <div class="demo-section mt-4 pt-4">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <h2 class="h6 fw-bold mb-0">Demo API Presets</h2>
+                                    <span class="badge bg-primary-subtle text-primary">No JavaScript</span>
+                                </div>
+                                <p class="text-secondary small mb-3">
+                                    Pick a safe public API example and run a ready-made classroom demo.
+                                </p>
+                                <form method="POST" action="{{ url_for('scan') }}" class="demo-form">
+                                    <label for="demo_api_url" class="form-label fw-semibold">Choose a sample API</label>
+                                    <select id="demo_api_url" name="api_url" class="form-select form-select-lg">
+                                        <option value="https://jsonplaceholder.typicode.com/posts/1">
+                                            JSONPlaceholder - JSON response
+                                        </option>
+                                        <option value="https://reqres.in/api/users/2">
+                                            ReqRes - User API sample
+                                        </option>
+                                        <option value="https://httpbin.org/json">
+                                            HTTPBin - JSON endpoint
+                                        </option>
+                                        <option value="https://httpbin.org/status/429">
+                                            HTTPBin - Rate limit demo
+                                        </option>
+                                    </select>
+                                    <div class="d-grid mt-3">
+                                        <button type="submit" class="btn btn-outline-primary btn-lg">
+                                            Scan Demo API
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
