@@ -10,13 +10,14 @@ It is designed for cybersecurity students and beginners to learn:
 - Basic API security checks
 - Risk scoring and security reporting
 
-## Project Idea
+## Project Overview
 
-The user enters a REST API URL, and APIShield performs a beginner-friendly assessment. The tool does **not** attack or exploit APIs. It only sends a basic HTTP request, checks common security indicators, and explains the results in simple language.
+The user enters a REST API URL, and APIShield performs a beginner-friendly assessment. The tool does **not** attack or exploit APIs. It only sends safe read-only HTTP requests, checks common security indicators, and explains the results in simple language.
 
-## Features
+## Key Features
 
-- API URL input form
+- Manual REST API URL input
+- Demo API presets for classroom use
 - API availability check
 - Status code display
 - Response time calculation
@@ -25,7 +26,10 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 - Authentication check
 - Security headers check
 - Server information disclosure check
-- HTTP methods inspection
+- CORS analysis
+- Cookie security flag analysis
+- Rate limiting hint detection
+- Exportable text report
 - Security score calculation
 - Risk classification
 - Beginner-friendly educational findings
@@ -40,7 +44,7 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 - CSS3
 - Bootstrap 5
 
-## Project Structure
+## Folder Structure
 
 ```text
 APIShield/
@@ -60,7 +64,7 @@ APIShield/
 
 ## How It Works
 
-1. The user enters a REST API URL.
+1. The user enters a REST API URL or selects a demo preset.
 2. Flask receives the form submission.
 3. `scanner.py` sends a safe HTTP GET request.
 4. The response is checked for:
@@ -71,6 +75,7 @@ APIShield/
 5. `analyzer.py` interprets the data and creates findings.
 6. `report.py` builds the final report payload.
 7. The result page displays the score, risk level, findings, and recommendations.
+8. The user can export the assessment as a text report.
 
 ## Security Checks
 
@@ -84,6 +89,9 @@ APIShield/
 - Server banner disclosure
 - JSON response validation
 - HTTP methods exposure
+- CORS policy hints
+- Cookie security flags
+- Rate limiting hints
 
 ## Risk Scoring
 
@@ -95,6 +103,9 @@ APIShield/
 - Missing X-Content-Type-Options: -10
 - Server information exposed: -5
 - Response not JSON: -10
+- Permissive CORS policy: -10
+- Missing cookie security flags: -5 to -10
+- No rate limiting signal observed: informational only
 
 ### Risk Levels
 
@@ -104,46 +115,77 @@ APIShield/
 
 ## Installation
 
-### 1. Clone or copy the project
+### 1. Open the project folder
 
 ```bash
 cd APIShield
 ```
 
-### 2. Create and activate a virtual environment
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-### 3. Install dependencies
+### 2. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Run the application
+### 3. Run the application
 
 ```bash
 python app.py
 ```
 
-### 5. Open in browser
+### 4. Open in browser
 
 ```text
 http://127.0.0.1:5000
 ```
 
+## Usage
+
+### Manual Scan
+
+1. Enter a REST API URL.
+2. Click `Scan API`.
+3. Review the security report.
+
+### Demo Scan
+
+1. Choose a sample API from the demo presets.
+2. Click `Scan Demo API`.
+3. Use the result page for a quick presentation.
+
+### Export Report
+
+1. Run a scan.
+2. Click `Export Report`.
+3. Save the generated `apishield_report.txt` file.
+
 ## Screenshots
 
-Add screenshots of:
+Add these screenshots before final submission:
 
-- Home page
-- Scan result page
-- Example assessment report
+1. Home page with API input field
+2. Home page with demo presets visible
+3. Scan result page
+4. Exported text report opened in Notepad
 
-Store them in the `screenshots/` folder and reference them here in your final submission.
+Save the images inside the `screenshots/` folder and use clear filenames such as:
+
+- `home-page.png`
+- `demo-presets.png`
+- `scan-result.png`
+- `exported-report.png`
+
+## Submission Checklist
+
+- Project runs without errors
+- `requirements.txt` is present
+- All source files are organized correctly
+- README includes installation and usage steps
+- Screenshots are added
+- Security checks are explained in simple language
+- Exported report works
+- Demo presets work
+- Final Git commit history is clean
 
 ## Future Enhancements
 
@@ -152,7 +194,7 @@ Store them in the `screenshots/` folder and reference them here in your final su
 - Save scan history in a database
 - Add user login and saved assessments
 - Support POST and custom headers testing
-- Add safe rate limiting and scan presets
+- Add safe scan presets for more APIs
 
 ## Educational Note
 
