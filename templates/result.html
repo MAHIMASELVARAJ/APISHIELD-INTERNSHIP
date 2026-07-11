@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APIShield Result</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container py-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <div class="badge bg-dark-subtle text-dark mb-2">APIShield</div>
+                <h1 class="h3 fw-bold mb-0">Scan Result</h1>
+            </div>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-light">New Scan</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="result-card p-4 shadow-sm">
+                    <h2 class="h5 mb-3">Scanner Summary</h2>
+                    <table class="table table-borderless align-middle">
+                        <tbody>
+                            <tr>
+                                <th>API URL</th>
+                                <td>{{ report.api_url }}</td>
+                            </tr>
+                            <tr>
+                                <th>Date</th>
+                                <td>{{ report.date }}</td>
+                            </tr>
+                            <tr>
+                                <th>Status Code</th>
+                                <td>{{ report.status_code if report.status_code is not none else "N/A" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Response Time</th>
+                                <td>{{ report.response_time if report.response_time is not none else "N/A" }} seconds</td>
+                            </tr>
+                            <tr>
+                                <th>JSON Response</th>
+                                <td>{{ "Yes" if report.is_json else "No" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Reachable</th>
+                                <td>{{ "Yes" if report.reachable else "No" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Server Information</th>
+                                <td>{{ report.server_header or "Not exposed" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Allowed Methods</th>
+                                <td>{{ report.allow_methods or "Not reported" }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="result-card p-4 shadow-sm mb-4">
+                    <h2 class="h5 mb-3">Status</h2>
+                    {% if report.error %}
+                        <div class="alert alert-danger mb-0">{{ report.error }}</div>
+                    {% else %}
+                        <div class="alert alert-success mb-3">The API responded successfully.</div>
+                        <div class="score-box p-3 rounded-3 mb-3">
+                            <div class="small text-uppercase text-secondary">Security Score</div>
+                            <div class="display-6 fw-bold mb-0">{{ report.score }}</div>
+                            <div class="fw-semibold">Risk Level: {{ report.risk_level }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="result-card p-4 shadow-sm">
+                    <h2 class="h5 mb-3">Educational Findings</h2>
+                    {% if report.findings %}
+                        {% for finding in report.findings %}
+                            <div class="finding-item mb-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <h3 class="h6 fw-bold mb-1">{{ finding.title }}</h3>
+                                    <span class="badge bg-secondary">{{ finding.severity }}</span>
+                                </div>
+                                <p class="mb-1"><strong>What is it?</strong> {{ finding.explanation }}</p>
+                                <p class="mb-1"><strong>Why is it important?</strong> {{ finding.impact }}</p>
+                                <p class="mb-0"><strong>Recommendation:</strong> {{ finding.recommendation }}</p>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="alert alert-info mb-0">No major security findings were detected.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

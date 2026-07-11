@@ -1,0 +1,148 @@
+from urllib.parse import urlparse
+
+
+def _finding(title, explanation, impact, recommendation, severity):
+    return {
+        "title": title,
+        "explanation": explanation,
+        "impact": impact,
+        "recommendation": recommendation,
+        "severity": severity,
+    }
+
+
+def analyze_scan(scan_result):
+    """Convert raw scan data into educational security findings."""
+    score = 100
+    findings = []
+
+    api_url = scan_result.get("api_url", "")
+    parsed_url = urlparse(api_url)
+    headers = scan_result.get("headers", {})
+
+    if parsed_url.scheme != "https":
+        score -= 20
+        findings.append(
+            _finding(
+                "HTTPS Missing",
+                "HTTPS encrypts data between the browser and the server.",
+                "Without HTTPS, attackers may intercept traffic or tamper with data.",
+                "Use HTTPS and redirect all HTTP traffic to HTTPS.",
+                "High",
+            )
+        )
+
+    www_authenticate = headers.get("WWW-Authenticate")
+    status_code = scan_result.get("status_code")
+    if status_code in (401, 403) or www_authenticate:
+        auth_text = "The API appears to challenge requests for authentication."
+        auth_impact = (
+            "This suggests some access control is in place, which helps protect data."
+        )
+    else:
+        score -= 25
+        auth_text = "No obvious authentication challenge was detected."
+        auth_impact = (
+            "Sensitive endpoints may be accessible without any login or token checks."
+        )
+        findings.append(
+            _finding(
+                "Authentication Missing",
+                auth_text,
+                auth_impact,
+                "Protect sensitive endpoints with API keys, tokens, or session checks.",
+                "High",
+            )
+        )
+
+    security_headers = {
+        "Content-Security-Policy": "Missing CSP",
+        "Strict-Transport-Security": "Missing HSTS",
+        "X-Frame-Options": "Missing X-Frame-Options",
+        "X-Content-Type-Options": "Missing X-Content-Type-Options",
+    }
+
+    header_recommendations = {
+        "Content-Security-Policy": (
+            "Enable CSP on the server to reduce the impact of injection attacks."
+        ),
+        "Strict-Transport-Security": (
+            "Enable HSTS so browsers always prefer HTTPS for future requests."
+        ),
+        "X-Frame-Options": (
+            "Set X-Frame-Options to reduce clickjacking risks in browser clients."
+        ),
+        "X-Content-Type-Options": (
+            "Set X-Content-Type-Options to prevent MIME sniffing issues."
+        ),
+    }
+
+    for header_name, title in security_headers.items():
+        if header_name not in headers:
+            score -= 10
+            findings.append(
+                _finding(
+                    title,
+                    f"{header_name} is a browser security header that adds protective behavior.",
+                    "Missing headers can make browser-based clients more exposed to attacks.",
+                    header_recommendations[header_name],
+                    "Medium",
+                )
+            )
+
+    server_header = scan_result.get("server_header")
+    if server_header:
+        score -= 5
+        findings.append(
+            _finding(
+                "Server Information Exposed",
+                "The Server header reveals implementation details about the backend.",
+                f"The server identifies itself as: {server_header}.",
+                "Hide or minimize server banner information when possible.",
+                "Low",
+            )
+        )
+
+    if not scan_result.get("is_json"):
+        score -= 10
+        findings.append(
+            _finding(
+                "Response Not JSON",
+                "JSON is the common format used by REST APIs.",
+                "A non-JSON response may mean the endpoint is not an API or returned HTML/error text.",
+                "Confirm the endpoint is correct and that the API returns JSON.",
+                "Medium",
+            )
+        )
+
+    if status_code and status_code >= 400:
+        findings.append(
+            _finding(
+                "API Returned an Error Status",
+                "HTTP error status codes tell us the request did not complete normally.",
+                f"The API returned HTTP {status_code}, which often means the endpoint is missing, blocked, or failed internally.",
+                "Check the endpoint path, server logs, and API configuration.",
+                "Medium",
+            )
+        )
+
+    score = max(score, 0)
+
+    if score >= 90:
+        risk_level = "Low"
+    elif score >= 70:
+        risk_level = "Medium"
+    else:
+        risk_level = "High"
+
+    return {
+        "score": score,
+        "risk_level": risk_level,
+        "findings": findings,
+        "response_status": status_code,
+        "response_time": scan_result.get("response_time"),
+        "is_json": scan_result.get("is_json"),
+        "reachable": scan_result.get("reachable"),
+        "server_header": server_header,
+        "allow_methods": scan_result.get("allow_methods"),
+    }

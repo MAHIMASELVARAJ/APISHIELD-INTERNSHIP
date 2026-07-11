@@ -1,0 +1,60 @@
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background:
+        radial-gradient(circle at top, rgba(13, 110, 253, 0.18), transparent 35%),
+        linear-gradient(180deg, #08111f 0%, #0f172a 100%);
+    min-height: 100vh;
+    color: #e5eefb;
+}
+
+.hero-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+}
+
+.brand-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1.25rem;
+    color: #111827;
+}
+
+.api-form .form-control {
+    border-radius: 0.9rem;
+    padding: 0.9rem 1rem;
+}
+
+.btn-primary {
+    border-radius: 0.9rem;
+    font-weight: 600;
+}
+
+.result-card {
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 1.1rem;
+    color: #111827;
+}
+
+.table th {
+    width: 40%;
+    color: #334155;
+}
+
+.table td {
+    color: #0f172a;
+}
+
+.score-box {
+    background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+}
+
+.finding-item {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.finding-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
