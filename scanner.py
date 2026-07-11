@@ -30,6 +30,7 @@ def scan_api(api_url):
         "allow_methods": None,
         "cors_origin": None,
         "cors_credentials": None,
+        "set_cookie_headers": [],
         "error": None,
     }
 
@@ -49,6 +50,13 @@ def scan_api(api_url):
         result["cors_credentials"] = response.headers.get(
             "Access-Control-Allow-Credentials"
         )
+        try:
+            set_cookie_headers = response.raw.headers.get_all("Set-Cookie")
+            result["set_cookie_headers"] = set_cookie_headers or []
+        except AttributeError:
+            set_cookie_header = response.headers.get("Set-Cookie")
+            if set_cookie_header:
+                result["set_cookie_headers"] = [set_cookie_header]
 
         content_type = response.headers.get("Content-Type", "").lower()
         if "application/json" in content_type:

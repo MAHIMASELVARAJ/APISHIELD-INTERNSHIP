@@ -11,6 +11,15 @@ def _finding(title, explanation, impact, recommendation, severity):
     }
 
 
+def _cookie_flags(cookie_header):
+    lower_header = cookie_header.lower()
+    return {
+        "secure": "secure" in lower_header,
+        "httponly": "httponly" in lower_header,
+        "samesite": "samesite" in lower_header,
+    }
+
+
 def analyze_scan(scan_result):
     """Convert raw scan data into educational security findings."""
     score = 100
@@ -136,6 +145,64 @@ def analyze_scan(scan_result):
                 "Combining credentials with a wildcard origin can create a risky browser access pattern.",
                 "Use a specific trusted origin when credentials are required.",
                 "High",
+            )
+        )
+
+    cookie_headers = scan_result.get("set_cookie_headers", [])
+    if cookie_headers:
+        cookie_has_secure = False
+        cookie_has_httponly = False
+        cookie_has_samesite = False
+
+        for cookie_header in cookie_headers:
+            flags = _cookie_flags(cookie_header)
+            cookie_has_secure = cookie_has_secure or flags["secure"]
+            cookie_has_httponly = cookie_has_httponly or flags["httponly"]
+            cookie_has_samesite = cookie_has_samesite or flags["samesite"]
+
+        if not cookie_has_secure:
+            score -= 10
+            findings.append(
+                _finding(
+                    "Cookie Missing Secure Flag",
+                    "The Secure flag tells browsers to send a cookie only over HTTPS.",
+                    "Without Secure, cookies may travel over plain HTTP and become easier to intercept.",
+                    "Mark authentication cookies as Secure so they are only sent over HTTPS.",
+                    "High",
+                )
+            )
+
+        if not cookie_has_httponly:
+            score -= 10
+            findings.append(
+                _finding(
+                    "Cookie Missing HttpOnly Flag",
+                    "HttpOnly blocks JavaScript from reading a cookie.",
+                    "Without HttpOnly, client-side scripts can access cookie values if XSS occurs.",
+                    "Mark sensitive cookies as HttpOnly to reduce script-based theft.",
+                    "High",
+                )
+            )
+
+        if not cookie_has_samesite:
+            score -= 5
+            findings.append(
+                _finding(
+                    "Cookie Missing SameSite Flag",
+                    "SameSite helps control when browsers attach cookies to cross-site requests.",
+                    "Missing SameSite can increase the risk of cross-site request abuse.",
+                    "Set SameSite to Lax or Strict depending on the application flow.",
+                    "Medium",
+                )
+            )
+    else:
+        findings.append(
+            _finding(
+                "No Cookies Observed",
+                "The response did not include a Set-Cookie header.",
+                "This is normal for many public APIs and means there were no cookies to evaluate.",
+                "If the API uses session cookies, test an authenticated endpoint or login flow.",
+                "Low",
             )
         )
 

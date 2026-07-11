@@ -63,6 +63,16 @@
                                 <th>CORS Credentials</th>
                                 <td>{{ report.cors_credentials or "Not reported" }}</td>
                             </tr>
+                            <tr>
+                                <th>Set-Cookie Headers</th>
+                                <td>
+                                    {% if report.set_cookie_headers %}
+                                        {{ report.set_cookie_headers | join(" | ") }}
+                                    {% else %}
+                                        Not reported
+                                    {% endif %}
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>

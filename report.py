@@ -18,6 +18,7 @@ def build_report(scan_result):
         "allow_methods": analysis["allow_methods"],
         "cors_origin": scan_result.get("cors_origin"),
         "cors_credentials": scan_result.get("cors_credentials"),
+        "set_cookie_headers": scan_result.get("set_cookie_headers"),
         "score": analysis["score"],
         "risk_level": analysis["risk_level"],
         "findings": analysis["findings"],
