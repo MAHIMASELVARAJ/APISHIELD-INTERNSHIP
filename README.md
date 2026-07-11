@@ -139,6 +139,14 @@ python app.py
 http://127.0.0.1:5000
 ```
 
+## Run in VS Code
+
+1. Open the `APIShield` folder in VS Code.
+2. Open `app.py`.
+3. Select the configuration named `Run APIShield Flask App` from the Run and Debug panel.
+4. Click the Run button or press `F5`.
+5. The Flask server starts in the integrated terminal and the app is available at `http://127.0.0.1:5000`.
+
 ## Usage
 
 ### Manual Scan
