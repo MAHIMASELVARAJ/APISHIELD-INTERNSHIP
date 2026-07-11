@@ -33,6 +33,12 @@ body {
     color: #111827;
 }
 
+.auth-card .form-select,
+.auth-card .form-control {
+    border-radius: 0.9rem;
+    padding: 0.9rem 1rem;
+}
+
 .api-form .form-control {
     border-radius: 0.9rem;
     padding: 0.9rem 1rem;
@@ -114,4 +120,8 @@ body {
 
 .finding-card {
     border: 1px solid #e2e8f0;
+}
+
+.link-secondary {
+    color: #475569 !important;
 }

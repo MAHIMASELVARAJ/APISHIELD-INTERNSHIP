@@ -17,7 +17,7 @@
                             <div class="badge bg-dark-subtle text-dark mb-3">APIShield Secure Entry</div>
                             <h1 class="h3 fw-bold mb-2">Login to continue</h1>
                             <p class="text-secondary mb-4">
-                                Use the demo credentials to access the scan workspace.
+                                Sign in with your email or phone number to access the scan workspace.
                             </p>
 
                             {% if error %}
@@ -26,20 +26,30 @@
 
                             <form method="POST" action="{{ url_for('login') }}">
                                 <div class="mb-3">
-                                    <label for="username" class="form-label fw-semibold">Username</label>
-                                    <input type="text" id="username" name="username" class="form-control form-control-lg" placeholder="student" required>
+                                    <label for="identifier_type" class="form-label fw-semibold">Login With</label>
+                                    <select id="identifier_type" name="identifier_type" class="form-select form-select-lg" required>
+                                        <option value="email">Email / Gmail</option>
+                                        <option value="phone">Phone Number</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="identifier" class="form-label fw-semibold">Email or Phone</label>
+                                    <input type="text" id="identifier" name="identifier" class="form-control form-control-lg" placeholder="you@gmail.com or 9876543210" required>
                                 </div>
                                 <div class="mb-2">
                                     <label for="password" class="form-label fw-semibold">Password</label>
-                                    <input type="password" id="password" name="password" class="form-control form-control-lg" placeholder="apishield123" required>
+                                    <input type="password" id="password" name="password" class="form-control form-control-lg" placeholder="Your password" required>
                                 </div>
                                 <div class="small text-secondary mb-4">
-                                    Demo credentials: <strong>student</strong> / <strong>apishield123</strong>
+                                    New user? Create an account first.
                                 </div>
                                 <div class="d-grid">
                                     <button type="submit" class="btn btn-primary btn-lg">Login</button>
                                 </div>
                             </form>
+                            <div class="text-center mt-3">
+                                <a href="{{ url_for('register') }}" class="link-secondary text-decoration-none">Register a new account</a>
+                            </div>
                         </div>
                     </div>
                 </div>

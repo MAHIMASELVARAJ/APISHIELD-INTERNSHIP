@@ -16,6 +16,7 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 
 ## Key Features
 
+- Account registration with email or phone
 - Login page before scanning
 - Manual REST API URL input
 - Demo API presets for classroom use
@@ -51,14 +52,19 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 ```text
 APIShield/
 |-- app.py
+|-- user_store.py
 |-- scanner.py
 |-- analyzer.py
 |-- report.py
 |-- requirements.txt
 |-- README.md
+|-- .vscode/
 |-- templates/
 |   |-- index.html
-|   `-- result.html
+|   |-- login.html
+|   |-- register.html
+|   |-- result.html
+|   `-- finding.html
 |-- static/
 |   `-- style.css
 `-- screenshots/
@@ -145,10 +151,18 @@ The browser opens automatically when you run `app.py` from VS Code or from the t
 
 ### 5. Login
 
-Use the demo credentials:
+Create an account first, then log in with your email or phone number and password.
 
-- Username: `student`
-- Password: `apishield123`
+## Authentication and Security
+
+- User accounts are stored in a local JSON file.
+- Email or phone identifiers are stored as one-way HMAC hashes.
+- Passwords are stored using Werkzeug password hashing.
+- The display name is used only for the UI after login.
+- Session-based login is used after authentication.
+- No plaintext passwords are written to disk.
+- No browser-side JavaScript is required for authentication.
+- For stronger confidentiality, set `API_SHIELD_SECRET_KEY` and `API_SHIELD_AUTH_PEPPER` as environment variables before running the app.
 
 ## Run in VS Code
 

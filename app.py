@@ -3,21 +3,41 @@ import threading
 import uuid
 import webbrowser
 
-from flask import Flask, abort, redirect, render_template, request, Response, session, url_for
+from flask import (
+    Flask,
+    Response,
+    abort,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from report import build_report
 from scanner import scan_api
+from user_store import (
+    create_user,
+    ensure_user_store,
+    find_user_by_identifier,
+    normalize_identifier_type,
+    verify_password,
+)
 
 
 app = Flask(__name__)
 
 APP_URL = "http://127.0.0.1:5000"
-app.secret_key = os.environ.get("API_SHIELD_SECRET_KEY", "apishield-dev-secret-key")
-
-DEMO_USERNAME = "student"
-DEMO_PASSWORD = "apishield123"
-AUTH_FREE_ENDPOINTS = {"login", "static", "favicon"}
+app.secret_key = os.environ.get(
+    "API_SHIELD_SECRET_KEY", "apishield-dev-secret-key"
+)
+AUTH_FREE_ENDPOINTS = {"login", "register", "static", "favicon"}
 REPORT_CACHE = {}
+
+
+def auth_secret():
+    """Return the pepper used for hashing stored login identifiers."""
+    return os.environ.get("API_SHIELD_AUTH_PEPPER", app.secret_key)
 
 
 def is_authenticated():
@@ -40,7 +60,45 @@ def require_login():
 
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html", username=session.get("username"))
+    return render_template("index.html", username=session.get("display_name"))
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    error = None
+
+    if request.method == "POST":
+        display_name = request.form.get("display_name", "").strip()
+        identifier_type = normalize_identifier_type(
+            request.form.get("identifier_type", "")
+        )
+        identifier = request.form.get("identifier", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not display_name:
+            error = "Full name is required."
+        elif password != confirm_password:
+            error = "Passwords do not match."
+        else:
+            try:
+                create_user(
+                    display_name=display_name,
+                    identifier_type=identifier_type,
+                    identifier_value=identifier,
+                    password=password,
+                    pepper=auth_secret(),
+                )
+            except ValueError as exc:
+                error = str(exc)
+            else:
+                session["authenticated"] = True
+                session["display_name"] = display_name
+                session["identifier_type"] = identifier_type
+                session["identifier"] = identifier
+                return redirect(url_for("index"))
+
+    return render_template("register.html", error=error)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -48,15 +106,29 @@ def login():
     error = None
 
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        identifier_type = normalize_identifier_type(
+            request.form.get("identifier_type", "")
+        )
+        identifier = request.form.get("identifier", "").strip()
         password = request.form.get("password", "")
 
-        if username == DEMO_USERNAME and password == DEMO_PASSWORD:
-            session["authenticated"] = True
-            session["username"] = username
-            return redirect(url_for("index"))
+        try:
+            user = find_user_by_identifier(
+                identifier_type=identifier_type,
+                identifier_value=identifier,
+                pepper=auth_secret(),
+            )
+        except ValueError as exc:
+            error = str(exc)
+        else:
+            if user and verify_password(user, password):
+                session["authenticated"] = True
+                session["display_name"] = user["display_name"]
+                session["identifier_type"] = user["identifier_type"]
+                session["identifier"] = identifier
+                return redirect(url_for("index"))
 
-        error = "Invalid username or password."
+            error = "Invalid login details."
 
     return render_template("login.html", error=error)
 
@@ -66,6 +138,7 @@ def logout():
     report_token = session.pop("report_token", None)
     if report_token:
         REPORT_CACHE.pop(report_token, None)
+
     session.clear()
     return redirect(url_for("login"))
 
@@ -120,7 +193,11 @@ def export_report():
         f"CORS Origin: {report['cors_origin'] or 'Not reported'}",
         f"CORS Credentials: {report['cors_credentials'] or 'Not reported'}",
         "Set-Cookie Headers: "
-        + (", ".join(report["set_cookie_headers"]) if report["set_cookie_headers"] else "Not reported"),
+        + (
+            ", ".join(report["set_cookie_headers"])
+            if report["set_cookie_headers"]
+            else "Not reported"
+        ),
         f"Rate Limit: {report['rate_limit_limit'] or 'Not reported'}",
         f"Rate Limit Remaining: {report['rate_limit_remaining'] or 'Not reported'}",
         f"Retry-After: {report['rate_limit_retry_after'] or 'Not reported'}",
@@ -184,5 +261,6 @@ def finding_detail(finding_index):
 
 
 if __name__ == "__main__":
+    ensure_user_store()
     start_browser()
     app.run(debug=True)

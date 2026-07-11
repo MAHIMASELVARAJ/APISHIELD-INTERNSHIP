@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APIShield Register</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="auth-shell">
+        <div class="container py-5">
+            <div class="row justify-content-center">
+                <div class="col-lg-6 col-xl-5">
+                    <div class="auth-card shadow-lg">
+                        <div class="p-4 p-md-5">
+                            <div class="badge bg-dark-subtle text-dark mb-3">APIShield Account Setup</div>
+                            <h1 class="h3 fw-bold mb-2">Create your account</h1>
+                            <p class="text-secondary mb-4">
+                                Register with email or phone number. Passwords are stored as hashes.
+                            </p>
+
+                            {% if error %}
+                            <div class="alert alert-danger">{{ error }}</div>
+                            {% endif %}
+
+                            <form method="POST" action="{{ url_for('register') }}">
+                                <div class="mb-3">
+                                    <label for="display_name" class="form-label fw-semibold">Full Name</label>
+                                    <input type="text" id="display_name" name="display_name" class="form-control form-control-lg" placeholder="Your name" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="identifier_type" class="form-label fw-semibold">Login Type</label>
+                                    <select id="identifier_type" name="identifier_type" class="form-select form-select-lg" required>
+                                        <option value="email">Email / Gmail</option>
+                                        <option value="phone">Phone Number</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="identifier" class="form-label fw-semibold">Email or Phone</label>
+                                    <input type="text" id="identifier" name="identifier" class="form-control form-control-lg" placeholder="you@gmail.com or 9876543210" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password" class="form-label fw-semibold">Password</label>
+                                    <input type="password" id="password" name="password" class="form-control form-control-lg" placeholder="Create a strong password" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="confirm_password" class="form-label fw-semibold">Confirm Password</label>
+                                    <input type="password" id="confirm_password" name="confirm_password" class="form-control form-control-lg" placeholder="Repeat password" required>
+                                </div>
+                                <div class="small text-secondary mb-4">
+                                    Stored securely with one-way hashing and local session authentication.
+                                </div>
+                                <div class="d-grid mb-3">
+                                    <button type="submit" class="btn btn-primary btn-lg">Register</button>
+                                </div>
+                            </form>
+                            <div class="text-center">
+                                <a href="{{ url_for('login') }}" class="link-secondary text-decoration-none">Already have an account? Login</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
