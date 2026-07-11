@@ -5,6 +5,7 @@
             "name": "Run APIShield Flask App",
             "type": "python",
             "request": "launch",
+            "python": "C:\\Users\\Mahima\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
             "program": "${workspaceFolder}/app.py",
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}",
