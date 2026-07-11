@@ -16,6 +16,7 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 
 ## Key Features
 
+- Login page before scanning
 - Manual REST API URL input
 - Demo API presets for classroom use
 - API availability check
@@ -34,6 +35,7 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 - Risk classification
 - Beginner-friendly educational findings
 - Recommendation-based report page
+- Finding detail page opened in a new tab
 
 ## Technologies Used
 
@@ -141,6 +143,13 @@ http://127.0.0.1:5000
 
 The browser opens automatically when you run `app.py` from VS Code or from the terminal.
 
+### 5. Login
+
+Use the demo credentials:
+
+- Username: `student`
+- Password: `apishield123`
+
 ## Run in VS Code
 
 1. Open the `APIShield` folder in VS Code.
@@ -163,6 +172,13 @@ The browser opens automatically when you run `app.py` from VS Code or from the t
 2. Click `Scan Demo API`.
 3. Use the result page for a quick presentation.
 
+### Findings Detail
+
+1. Run a scan.
+2. Open the `Findings` tab.
+3. Click `View Details` on any finding.
+4. The full explanation opens in a new browser tab.
+
 ### Export Report
 
 1. Run a scan.
@@ -174,9 +190,11 @@ The browser opens automatically when you run `app.py` from VS Code or from the t
 Add these screenshots before final submission:
 
 1. Home page with API input field
-2. Home page with demo presets visible
-3. Scan result page
-4. Exported text report opened in Notepad
+2. Login page
+3. Home page with demo presets visible
+4. Scan result page
+5. Finding detail page
+6. Exported text report opened in Notepad
 
 Save the images inside the `screenshots/` folder and use clear filenames such as:
 

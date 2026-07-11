@@ -13,7 +13,20 @@ body {
     align-items: center;
 }
 
+.auth-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+}
+
 .brand-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1.25rem;
+    color: #111827;
+}
+
+.auth-card {
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 1.25rem;
@@ -50,6 +63,32 @@ body {
     color: #111827;
 }
 
+.detail-card,
+.finding-card,
+.detail-hero {
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 1.1rem;
+    color: #111827;
+}
+
+.detail-pill {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    padding: 0.9rem 1rem;
+}
+
+.result-tabs .nav-link {
+    color: #cbd5e1;
+    border: 0;
+}
+
+.result-tabs .nav-link.active {
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 0.9rem 0.9rem 0 0;
+}
+
 .table th {
     width: 40%;
     color: #334155;
@@ -71,4 +110,8 @@ body {
 .finding-item:last-child {
     border-bottom: 0;
     padding-bottom: 0;
+}
+
+.finding-card {
+    border: 1px solid #e2e8f0;
 }
