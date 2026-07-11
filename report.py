@@ -16,6 +16,8 @@ def build_report(scan_result):
         "reachable": scan_result.get("reachable"),
         "server_header": analysis["server_header"],
         "allow_methods": analysis["allow_methods"],
+        "cors_origin": scan_result.get("cors_origin"),
+        "cors_credentials": scan_result.get("cors_credentials"),
         "score": analysis["score"],
         "risk_level": analysis["risk_level"],
         "findings": analysis["findings"],

@@ -28,6 +28,8 @@ def scan_api(api_url):
         "headers": {},
         "server_header": None,
         "allow_methods": None,
+        "cors_origin": None,
+        "cors_credentials": None,
         "error": None,
     }
 
@@ -43,6 +45,10 @@ def scan_api(api_url):
         result["headers"] = dict(response.headers)
         result["server_header"] = response.headers.get("Server")
         result["allow_methods"] = response.headers.get("Allow")
+        result["cors_origin"] = response.headers.get("Access-Control-Allow-Origin")
+        result["cors_credentials"] = response.headers.get(
+            "Access-Control-Allow-Credentials"
+        )
 
         content_type = response.headers.get("Content-Type", "").lower()
         if "application/json" in content_type:

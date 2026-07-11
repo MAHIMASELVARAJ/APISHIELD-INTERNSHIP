@@ -55,6 +55,14 @@
                                 <th>Allowed Methods</th>
                                 <td>{{ report.allow_methods or "Not reported" }}</td>
                             </tr>
+                            <tr>
+                                <th>CORS Origin</th>
+                                <td>{{ report.cors_origin or "Not reported" }}</td>
+                            </tr>
+                            <tr>
+                                <th>CORS Credentials</th>
+                                <td>{{ report.cors_credentials or "Not reported" }}</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>

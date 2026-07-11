@@ -103,6 +103,42 @@ def analyze_scan(scan_result):
             )
         )
 
+    cors_origin = scan_result.get("cors_origin")
+    cors_credentials = scan_result.get("cors_credentials")
+    if cors_origin == "*":
+        score -= 10
+        findings.append(
+            _finding(
+                "Permissive CORS Policy",
+                "CORS controls which websites are allowed to read browser-based responses from this API.",
+                "Using a wildcard origin can make the API easier to access from many websites, which may increase exposure in browser contexts.",
+                "Restrict CORS to trusted origins instead of using a wildcard.",
+                "Medium",
+            )
+        )
+    elif cors_origin:
+        findings.append(
+            _finding(
+                "CORS Header Present",
+                "The API explicitly tells browsers which origin is allowed to read the response.",
+                f"The allowed origin is: {cors_origin}.",
+                "Make sure only trusted front-end applications are listed here.",
+                "Low",
+            )
+        )
+
+    if cors_credentials and cors_credentials.lower() == "true" and cors_origin == "*":
+        score -= 5
+        findings.append(
+            _finding(
+                "CORS Credentials With Wildcard Origin",
+                "Credentialed CORS requests may include cookies or authorization data.",
+                "Combining credentials with a wildcard origin can create a risky browser access pattern.",
+                "Use a specific trusted origin when credentials are required.",
+                "High",
+            )
+        )
+
     if not scan_result.get("is_json"):
         score -= 10
         findings.append(
