@@ -263,4 +263,4 @@ def finding_detail(finding_index):
 if __name__ == "__main__":
     ensure_user_store()
     start_browser()
-    app.run(debug=True)
+    app.run(debug=True, use_reloader=False)
