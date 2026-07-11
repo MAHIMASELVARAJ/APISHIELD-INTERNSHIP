@@ -31,6 +31,9 @@ def scan_api(api_url):
         "cors_origin": None,
         "cors_credentials": None,
         "set_cookie_headers": [],
+        "rate_limit_limit": None,
+        "rate_limit_remaining": None,
+        "rate_limit_retry_after": None,
         "error": None,
     }
 
@@ -50,6 +53,9 @@ def scan_api(api_url):
         result["cors_credentials"] = response.headers.get(
             "Access-Control-Allow-Credentials"
         )
+        result["rate_limit_limit"] = response.headers.get("X-RateLimit-Limit")
+        result["rate_limit_remaining"] = response.headers.get("X-RateLimit-Remaining")
+        result["rate_limit_retry_after"] = response.headers.get("Retry-After")
         try:
             set_cookie_headers = response.raw.headers.get_all("Set-Cookie")
             result["set_cookie_headers"] = set_cookie_headers or []

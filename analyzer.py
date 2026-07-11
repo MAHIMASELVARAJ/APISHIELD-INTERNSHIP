@@ -148,6 +148,56 @@ def analyze_scan(scan_result):
             )
         )
 
+    rate_limit_limit = scan_result.get("rate_limit_limit")
+    rate_limit_remaining = scan_result.get("rate_limit_remaining")
+    rate_limit_retry_after = scan_result.get("rate_limit_retry_after")
+    rate_limit_detected = (
+        status_code == 429
+        or rate_limit_limit is not None
+        or rate_limit_remaining is not None
+        or rate_limit_retry_after is not None
+    )
+
+    if rate_limit_detected:
+        finding_details = []
+        if status_code == 429:
+            finding_details.append("The API returned HTTP 429, which means requests were rate-limited.")
+        if rate_limit_limit is not None:
+            finding_details.append(f"Limit: {rate_limit_limit}")
+        if rate_limit_remaining is not None:
+            finding_details.append(f"Remaining: {rate_limit_remaining}")
+        if rate_limit_retry_after is not None:
+            finding_details.append(f"Retry-After: {rate_limit_retry_after}")
+
+        findings.append(
+            _finding(
+                "Rate Limiting Signal Detected",
+                "Rate limiting helps prevent abuse by restricting how quickly clients can call an API.",
+                "The API exposes headers or responses that suggest throttling is enabled.",
+                "Document the limit values and use them to set safe client retry behavior.",
+                "Low",
+            )
+        )
+        findings.append(
+            _finding(
+                "Rate Limit Details",
+                "These values help students understand how the API controls request volume.",
+                " | ".join(finding_details),
+                "If you own the API, make sure the limit values match your intended usage policy.",
+                "Low",
+            )
+        )
+    else:
+        findings.append(
+            _finding(
+                "No Rate Limiting Signal Observed",
+                "The scan did not observe common rate-limit headers or a 429 response.",
+                "This does not prove rate limiting is absent, because the app only sends a small number of safe requests.",
+                "Test the API documentation or observe real traffic policies if you need a stronger conclusion.",
+                "Low",
+            )
+        )
+
     cookie_headers = scan_result.get("set_cookie_headers", [])
     if cookie_headers:
         cookie_has_secure = False
@@ -248,4 +298,7 @@ def analyze_scan(scan_result):
         "reachable": scan_result.get("reachable"),
         "server_header": server_header,
         "allow_methods": scan_result.get("allow_methods"),
+        "rate_limit_limit": rate_limit_limit,
+        "rate_limit_remaining": rate_limit_remaining,
+        "rate_limit_retry_after": rate_limit_retry_after,
     }

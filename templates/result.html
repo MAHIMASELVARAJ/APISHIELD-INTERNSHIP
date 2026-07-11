@@ -73,6 +73,18 @@
                                     {% endif %}
                                 </td>
                             </tr>
+                            <tr>
+                                <th>Rate Limit</th>
+                                <td>{{ report.rate_limit_limit or "Not reported" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Rate Limit Remaining</th>
+                                <td>{{ report.rate_limit_remaining or "Not reported" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Retry-After</th>
+                                <td>{{ report.rate_limit_retry_after or "Not reported" }}</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
