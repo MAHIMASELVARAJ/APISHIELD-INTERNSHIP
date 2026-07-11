@@ -1,3 +1,7 @@
+import os
+import threading
+import webbrowser
+
 from flask import Flask, render_template, request, Response
 
 from report import build_report
@@ -5,6 +9,8 @@ from scanner import scan_api
 
 
 app = Flask(__name__)
+
+APP_URL = "http://127.0.0.1:5000"
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -15,6 +21,19 @@ def index():
 @app.route("/favicon.ico")
 def favicon():
     return Response(status=204)
+
+
+def open_browser():
+    """Open the app in the default browser once the server is ready."""
+    webbrowser.open_new(APP_URL)
+
+
+def start_browser():
+    """Avoid opening the browser twice when Flask reloads in debug mode."""
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        return
+
+    threading.Timer(1.0, open_browser).start()
 
 
 @app.route("/scan", methods=["POST"])
@@ -85,4 +104,5 @@ def export_report():
 
 
 if __name__ == "__main__":
+    start_browser()
     app.run(debug=True)
