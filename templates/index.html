@@ -13,7 +13,14 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <div class="badge bg-dark-subtle text-dark mb-2">APIShield</div>
-                    <div class="small text-secondary">Logged in as {{ username }}</div>
+                    <div class="small text-secondary">
+                        Logged in as {{ username }}
+                        {% if session.auth_provider == 'google' %}
+                            <span class="ms-2 badge bg-primary-subtle text-primary">Google</span>
+                        {% else %}
+                            <span class="ms-2 badge bg-secondary-subtle text-secondary">Local</span>
+                        {% endif %}
+                    </div>
                 </div>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">Logout</a>
             </div>

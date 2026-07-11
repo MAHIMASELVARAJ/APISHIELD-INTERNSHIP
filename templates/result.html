@@ -13,6 +13,14 @@
             <div>
                 <div class="badge bg-dark-subtle text-dark mb-2">APIShield</div>
                 <h1 class="h3 fw-bold mb-0">Scan Result</h1>
+                <div class="small text-secondary mt-1">
+                    Signed in as {{ session.display_name }}
+                    {% if session.auth_provider == 'google' %}
+                        <span class="ms-2 badge bg-primary-subtle text-primary">Google</span>
+                    {% else %}
+                        <span class="ms-2 badge bg-secondary-subtle text-secondary">Local</span>
+                    {% endif %}
+                </div>
             </div>
             <div class="d-flex gap-2">
                 <form method="POST" action="{{ url_for('export_report') }}">

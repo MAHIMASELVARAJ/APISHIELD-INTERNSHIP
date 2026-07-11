@@ -61,6 +61,15 @@ def hash_identifier(identifier_type, identifier_value, pepper):
     ).hexdigest()
 
 
+def hash_text(text, pepper):
+    value = (text or "").strip().lower()
+    return hmac.new(
+        pepper.encode("utf-8"),
+        value.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
 def create_user(display_name, identifier_type, identifier_value, password, pepper):
     users = load_users()
     identifier_hash = hash_identifier(identifier_type, identifier_value, pepper)
@@ -73,6 +82,31 @@ def create_user(display_name, identifier_type, identifier_value, password, peppe
         "identifier_type": identifier_type,
         "identifier_hash": identifier_hash,
         "password_hash": generate_password_hash(password),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    users.append(user_record)
+    save_users(users)
+    return user_record
+
+
+def find_or_create_google_user(display_name, email, google_sub, pepper):
+    users = load_users()
+    email_hash = hash_identifier("email", email, pepper)
+    google_sub_hash = hash_text(google_sub, pepper)
+
+    for user in users:
+        if user.get("provider") == "google" and user.get("google_sub_hash") == google_sub_hash:
+            user["display_name"] = display_name.strip() or user["display_name"]
+            user["email_hash"] = email_hash
+            save_users(users)
+            return user
+
+    user_record = {
+        "display_name": display_name.strip() or email.split("@", 1)[0],
+        "provider": "google",
+        "email_hash": email_hash,
+        "google_sub_hash": google_sub_hash,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
 

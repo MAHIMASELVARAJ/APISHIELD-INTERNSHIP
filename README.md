@@ -17,6 +17,7 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 ## Key Features
 
 - Account registration with email or phone
+- Login with email, phone, or Google OAuth
 - Login page before scanning
 - Manual REST API URL input
 - API availability check
@@ -150,7 +151,8 @@ The browser opens automatically when you run `app.py` from VS Code or from the t
 
 ### 5. Login
 
-Create an account first, then log in with your email or phone number and password.
+Create an account first, then log in with your email or phone number and password. If Google OAuth credentials are configured, you can also use the `Continue with Google` button.
+Local email and phone logins work out of the box. Google sign-in is optional and only appears when the OAuth credentials are set.
 
 ## Authentication and Security
 
@@ -158,10 +160,13 @@ Create an account first, then log in with your email or phone number and passwor
 - Email or phone identifiers are stored as one-way HMAC hashes.
 - Passwords are stored using Werkzeug password hashing.
 - The display name is used only for the UI after login.
+- Google login uses OAuth 2.0 / OpenID Connect and stores only hashed account identifiers locally.
 - Session-based login is used after authentication.
 - No plaintext passwords are written to disk.
 - No browser-side JavaScript is required for authentication.
 - For stronger confidentiality, set `API_SHIELD_SECRET_KEY` and `API_SHIELD_AUTH_PEPPER` as environment variables before running the app.
+- To enable Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`.
+- Use a redirect URI like `http://127.0.0.1:5000/google-authorize` in the Google Cloud Console and in your environment variable.
 
 ## Run in VS Code
 

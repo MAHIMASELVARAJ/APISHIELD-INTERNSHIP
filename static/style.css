@@ -54,6 +54,28 @@ body {
     font-weight: 600;
 }
 
+.auth-divider {
+    display: flex;
+    align-items: center;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #dbe4f0;
+}
+
+.auth-divider span {
+    padding: 0 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+}
+
 .result-card {
     background: rgba(255, 255, 255, 0.96);
     border-radius: 1.1rem;

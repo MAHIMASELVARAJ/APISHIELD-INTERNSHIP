@@ -17,7 +17,7 @@
                             <div class="badge bg-dark-subtle text-dark mb-3">APIShield Secure Entry</div>
                             <h1 class="h3 fw-bold mb-2">Login to continue</h1>
                             <p class="text-secondary mb-4">
-                                Sign in with your email or phone number to access the scan workspace.
+                                Sign in with your email or phone number, or continue with Google OAuth when enabled.
                             </p>
 
                             {% if error %}
@@ -47,6 +47,24 @@
                                     <button type="submit" class="btn btn-primary btn-lg">Login</button>
                                 </div>
                             </form>
+
+                            <div class="auth-divider my-4">
+                                <span>or</span>
+                            </div>
+
+                            {% if google_login_enabled %}
+                            <a href="{{ url_for('google_login') }}" class="btn btn-outline-primary btn-lg w-100">
+                                Continue with Google
+                            </a>
+                            {% else %}
+                            <button class="btn btn-outline-primary btn-lg w-100" type="button" disabled>
+                                Google sign-in not configured
+                            </button>
+                            <div class="small text-secondary mt-2">
+                                Set Google OAuth credentials to enable Gmail-based login.
+                            </div>
+                            {% endif %}
+
                             <div class="text-center mt-3">
                                 <a href="{{ url_for('register') }}" class="link-secondary text-decoration-none">Register a new account</a>
                             </div>

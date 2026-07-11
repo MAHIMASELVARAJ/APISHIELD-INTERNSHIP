@@ -3,6 +3,7 @@ import threading
 import uuid
 import webbrowser
 
+from authlib.integrations.flask_client import OAuth
 from flask import (
     Flask,
     Response,
@@ -19,6 +20,7 @@ from scanner import scan_api
 from user_store import (
     create_user,
     ensure_user_store,
+    find_or_create_google_user,
     find_user_by_identifier,
     normalize_identifier_type,
     verify_password,
@@ -27,17 +29,51 @@ from user_store import (
 
 app = Flask(__name__)
 
-APP_URL = "http://127.0.0.1:5000"
+APP_URL = "http://127.0.0.1:5000/login"
 app.secret_key = os.environ.get(
     "API_SHIELD_SECRET_KEY", "apishield-dev-secret-key"
 )
-AUTH_FREE_ENDPOINTS = {"login", "register", "static", "favicon"}
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+AUTH_FREE_ENDPOINTS = {
+    "login",
+    "register",
+    "google_login",
+    "google_authorize",
+    "static",
+    "favicon",
+    "logout",
+}
 REPORT_CACHE = {}
+
+oauth = OAuth(app)
 
 
 def auth_secret():
     """Return the pepper used for hashing stored login identifiers."""
     return os.environ.get("API_SHIELD_AUTH_PEPPER", app.secret_key)
+
+
+def google_oauth_ready():
+    return all(
+        [
+            os.environ.get("GOOGLE_CLIENT_ID"),
+            os.environ.get("GOOGLE_CLIENT_SECRET"),
+        ]
+    )
+
+
+if google_oauth_ready():
+    oauth.register(
+        name="google",
+        client_id=os.environ["GOOGLE_CLIENT_ID"],
+        client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
+        server_metadata_url=(
+            "https://accounts.google.com/.well-known/openid-configuration"
+        ),
+        client_kwargs={"scope": "openid email profile"},
+        api_base_url="https://openidconnect.googleapis.com/v1/",
+    )
 
 
 def is_authenticated():
@@ -94,6 +130,7 @@ def register():
             else:
                 session["authenticated"] = True
                 session["display_name"] = display_name
+                session["auth_provider"] = "local"
                 session["identifier_type"] = identifier_type
                 session["identifier"] = identifier
                 return redirect(url_for("index"))
@@ -124,13 +161,74 @@ def login():
             if user and verify_password(user, password):
                 session["authenticated"] = True
                 session["display_name"] = user["display_name"]
+                session["auth_provider"] = "local"
                 session["identifier_type"] = user["identifier_type"]
                 session["identifier"] = identifier
                 return redirect(url_for("index"))
 
             error = "Invalid login details."
 
-    return render_template("login.html", error=error)
+    return render_template(
+        "login.html",
+        error=error,
+        google_login_enabled=google_oauth_ready(),
+    )
+
+
+@app.route("/google-login")
+def google_login():
+    if not google_oauth_ready():
+        return render_template(
+            "login.html",
+            error="Google sign-in is not configured in this workspace.",
+            google_login_enabled=False,
+        )
+
+    redirect_uri = os.environ.get(
+        "GOOGLE_REDIRECT_URI", url_for("google_authorize", _external=True)
+    )
+    return oauth.google.authorize_redirect(redirect_uri)
+
+
+@app.route("/google-authorize")
+def google_authorize():
+    if not google_oauth_ready():
+        return redirect(url_for("login"))
+
+    try:
+        oauth.google.authorize_access_token()
+        userinfo = oauth.google.get("userinfo").json()
+    except Exception:
+        return render_template(
+            "login.html",
+            error="Google sign-in failed. Check your OAuth credentials and redirect URI.",
+            google_login_enabled=True,
+        )
+
+    email = userinfo.get("email")
+    google_sub = userinfo.get("sub")
+    display_name = userinfo.get("name") or email.split("@", 1)[0]
+
+    if not email or not google_sub:
+        return render_template(
+            "login.html",
+            error="Google account data was incomplete.",
+            google_login_enabled=True,
+        )
+
+    user = find_or_create_google_user(
+        display_name=display_name,
+        email=email,
+        google_sub=google_sub,
+        pepper=auth_secret(),
+    )
+
+    session["authenticated"] = True
+    session["display_name"] = user["display_name"]
+    session["auth_provider"] = "google"
+    session["identifier_type"] = "email"
+    session["identifier"] = email
+    return redirect(url_for("index"))
 
 
 @app.route("/logout")
