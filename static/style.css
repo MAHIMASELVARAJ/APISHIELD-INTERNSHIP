@@ -54,15 +54,6 @@ body {
     font-weight: 600;
 }
 
-.demo-section {
-    border-top: 1px solid #dbe4f0;
-}
-
-.demo-form .form-select {
-    border-radius: 0.9rem;
-    padding: 0.9rem 1rem;
-}
-
 .result-card {
     background: rgba(255, 255, 255, 0.96);
     border-radius: 1.1rem;

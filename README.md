@@ -19,7 +19,6 @@ The user enters a REST API URL, and APIShield performs a beginner-friendly asses
 - Account registration with email or phone
 - Login page before scanning
 - Manual REST API URL input
-- Demo API presets for classroom use
 - API availability check
 - Status code display
 - Response time calculation
@@ -72,7 +71,7 @@ APIShield/
 
 ## How It Works
 
-1. The user enters a REST API URL or selects a demo preset.
+1. The user enters a REST API URL.
 2. Flask receives the form submission.
 3. `scanner.py` sends a safe HTTP GET request.
 4. The response is checked for:
@@ -180,12 +179,6 @@ Create an account first, then log in with your email or phone number and passwor
 2. Click `Scan API`.
 3. Review the security report.
 
-### Demo Scan
-
-1. Choose a sample API from the demo presets.
-2. Click `Scan Demo API`.
-3. Use the result page for a quick presentation.
-
 ### Findings Detail
 
 1. Run a scan.
@@ -205,15 +198,13 @@ Add these screenshots before final submission:
 
 1. Home page with API input field
 2. Login page
-3. Home page with demo presets visible
-4. Scan result page
-5. Finding detail page
-6. Exported text report opened in Notepad
+3. Scan result page
+4. Finding detail page
+5. Exported text report opened in Notepad
 
 Save the images inside the `screenshots/` folder and use clear filenames such as:
 
 - `home-page.png`
-- `demo-presets.png`
 - `scan-result.png`
 - `exported-report.png`
 
@@ -226,7 +217,6 @@ Save the images inside the `screenshots/` folder and use clear filenames such as
 - Screenshots are added
 - Security checks are explained in simple language
 - Exported report works
-- Demo presets work
 - Final Git commit history is clean
 
 ## Future Enhancements
