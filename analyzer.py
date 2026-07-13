@@ -1,13 +1,14 @@
 from urllib.parse import urlparse
 
 
-def _finding(title, explanation, impact, recommendation, severity):
+def _finding(title, explanation, impact, recommendation, severity, reference=""):
     return {
         "title": title,
         "explanation": explanation,
         "impact": impact,
         "recommendation": recommendation,
         "severity": severity,
+        "reference": reference,
     }
 
 
@@ -38,6 +39,7 @@ def analyze_scan(scan_result):
                 "Without HTTPS, attackers may intercept traffic or tamper with data.",
                 "Use HTTPS and redirect all HTTP traffic to HTTPS.",
                 "High",
+                "https://owasp.org/www-project-api-security/",
             )
         )
 
@@ -61,6 +63,7 @@ def analyze_scan(scan_result):
                 auth_impact,
                 "Protect sensitive endpoints with API keys, tokens, or session checks.",
                 "High",
+                "https://owasp.org/www-project-api-security/",
             )
         )
 
@@ -96,6 +99,7 @@ def analyze_scan(scan_result):
                     "Missing headers can make browser-based clients more exposed to attacks.",
                     header_recommendations[header_name],
                     "Medium",
+                    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers",
                 )
             )
 
@@ -109,6 +113,7 @@ def analyze_scan(scan_result):
                 f"The server identifies itself as: {server_header}.",
                 "Hide or minimize server banner information when possible.",
                 "Low",
+                "https://owasp.org/www-project-web-security-testing-guide/",
             )
         )
 
@@ -123,6 +128,7 @@ def analyze_scan(scan_result):
                 "Using a wildcard origin can make the API easier to access from many websites, which may increase exposure in browser contexts.",
                 "Restrict CORS to trusted origins instead of using a wildcard.",
                 "Medium",
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
             )
         )
     elif cors_origin:
@@ -145,6 +151,7 @@ def analyze_scan(scan_result):
                 "Combining credentials with a wildcard origin can create a risky browser access pattern.",
                 "Use a specific trusted origin when credentials are required.",
                 "High",
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
             )
         )
 
@@ -176,6 +183,7 @@ def analyze_scan(scan_result):
                 "The API exposes headers or responses that suggest throttling is enabled.",
                 "Document the limit values and use them to set safe client retry behavior.",
                 "Low",
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After",
             )
         )
         findings.append(
@@ -185,6 +193,7 @@ def analyze_scan(scan_result):
                 " | ".join(finding_details),
                 "If you own the API, make sure the limit values match your intended usage policy.",
                 "Low",
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After",
             )
         )
     else:
@@ -253,6 +262,7 @@ def analyze_scan(scan_result):
                 "This is normal for many public APIs and means there were no cookies to evaluate.",
                 "If the API uses session cookies, test an authenticated endpoint or login flow.",
                 "Low",
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie",
             )
         )
 
@@ -265,6 +275,7 @@ def analyze_scan(scan_result):
                 "A non-JSON response may mean the endpoint is not an API or returned HTML/error text.",
                 "Confirm the endpoint is correct and that the API returns JSON.",
                 "Medium",
+                "https://restfulapi.net/",
             )
         )
 
@@ -276,6 +287,7 @@ def analyze_scan(scan_result):
                 f"The API returned HTTP {status_code}, which often means the endpoint is missing, blocked, or failed internally.",
                 "Check the endpoint path, server logs, and API configuration.",
                 "Medium",
+                "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
             )
         )
 

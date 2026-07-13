@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About APIShield</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('dashboard') }}">APIShield</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('history_page') }}">History</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('learning_page') }}">Learning</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('about_page') }}">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('profile_page') }}">Profile</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+            <h1 class="h3 fw-bold mb-2">About APIShield</h1>
+            <p class="text-secondary mb-0">APIShield is an educational platform for demonstrating secure and insecure API design practices.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                    <h2 class="h5 fw-bold">Project Abstract</h2>
+                    <p class="text-secondary">The project helps students understand how APIs can be evaluated for basic security posture using harmless, read-only checks.</p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                    <h2 class="h5 fw-bold">Objectives</h2>
+                    <p class="text-secondary">Teach secure API concepts, show common findings, and encourage best-practice thinking in a practical web app.</p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                    <h2 class="h5 fw-bold">Existing System</h2>
+                    <p class="text-secondary">The app already supports registration, login, scanning, analysis, and findings pages.</p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                    <h2 class="h5 fw-bold">Proposed System</h2>
+                    <p class="text-secondary">The upgraded system adds dashboard analytics, learning resources, history tracking, profile views, and richer reports.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

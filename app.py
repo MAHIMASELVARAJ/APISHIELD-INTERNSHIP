@@ -2,6 +2,7 @@ import os
 import threading
 import uuid
 import webbrowser
+from io import BytesIO
 
 from authlib.integrations.flask_client import OAuth
 from flask import (
@@ -14,7 +15,11 @@ from flask import (
     session,
     url_for,
 )
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
+from history_store import append_scan_history, get_dashboard_stats, get_user_scan_history
 from report import build_report
 from scanner import scan_api
 from user_store import (
@@ -43,6 +48,7 @@ AUTH_FREE_ENDPOINTS = {
     "static",
     "favicon",
     "logout",
+    "error_page",
 }
 REPORT_CACHE = {}
 
@@ -96,8 +102,21 @@ def require_login():
 
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html", username=session.get("display_name"))
+    return redirect(url_for("dashboard"))
 
+@app.route("/dashboard")
+def dashboard():
+    stats = get_dashboard_stats(session.get("identifier") or session.get("display_name"))
+    return render_template(
+        "dashboard.html",
+        username=session.get("display_name"),
+        total_scans=stats["total_scans"],
+        average_score=stats["average_score"],
+        high_risk=stats["high_risk"],
+        medium_risk=stats["medium_risk"],
+        low_risk=stats["low_risk"],
+        recent_scan=stats["recent_scan"],
+    )
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -133,7 +152,7 @@ def register():
                 session["auth_provider"] = "local"
                 session["identifier_type"] = identifier_type
                 session["identifier"] = identifier
-                return redirect(url_for("index"))
+                return redirect(url_for("dashboard"))
 
     return render_template("register.html", error=error)
 
@@ -164,7 +183,7 @@ def login():
                 session["auth_provider"] = "local"
                 session["identifier_type"] = user["identifier_type"]
                 session["identifier"] = identifier
-                return redirect(url_for("index"))
+                return redirect(url_for("dashboard"))
 
             error = "Invalid login details."
 
@@ -228,7 +247,7 @@ def google_authorize():
     session["auth_provider"] = "google"
     session["identifier_type"] = "email"
     session["identifier"] = email
-    return redirect(url_for("index"))
+    return redirect(url_for("dashboard"))
 
 
 @app.route("/logout")
@@ -268,6 +287,7 @@ def scan():
     report_token = uuid.uuid4().hex
     REPORT_CACHE[report_token] = report
     session["report_token"] = report_token
+    append_scan_history(session, report)
     return render_template("result.html", report=report)
 
 
@@ -331,6 +351,177 @@ def export_report():
             "Content-Disposition": f'attachment; filename="{filename}"',
         },
     )
+
+
+@app.route("/export-pdf", methods=["POST"])
+def export_pdf():
+    api_url = request.form.get("api_url", "").strip()
+    scan_result = scan_api(api_url)
+    report = build_report(scan_result)
+    report["error"] = scan_result.get("error")
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    styles = getSampleStyleSheet()
+    story = []
+
+    story.append(Paragraph("APIShield Educational Report", styles["Title"]))
+    story.append(Spacer(1, 12))
+    story.append(Paragraph(f"API URL: {report.get('api_url')}", styles["BodyText"]))
+    story.append(Paragraph(f"Date: {report.get('date')}", styles["BodyText"]))
+    story.append(Paragraph(f"Status Code: {report.get('status_code') if report.get('status_code') is not None else 'N/A'}", styles["BodyText"]))
+    story.append(Paragraph(f"HTTPS: {'Yes' if report.get('api_url', '').startswith('https') else 'No'}", styles["BodyText"]))
+    story.append(Paragraph(f"Authentication: {'Detected' if report.get('status_code') in (401, 403) else 'Not detected'}", styles["BodyText"]))
+    story.append(Paragraph(f"Security Score: {report.get('score')}", styles["BodyText"]))
+    story.append(Paragraph(f"Risk Level: {report.get('risk_level')}", styles["BodyText"]))
+    story.append(Spacer(1, 12))
+
+    findings = report.get("findings", [])
+    if findings:
+        story.append(Paragraph("Findings", styles["Heading2"]))
+        for finding in findings:
+            story.append(Paragraph(f"- {finding.get('title')} [{finding.get('severity')}]", styles["BodyText"]))
+            story.append(Paragraph(f"Explanation: {finding.get('explanation')}", styles["BodyText"]))
+            story.append(Paragraph(f"Recommendation: {finding.get('recommendation')}", styles["BodyText"]))
+            story.append(Spacer(1, 6))
+    else:
+        story.append(Paragraph("No major findings detected.", styles["BodyText"]))
+
+    doc.build(story)
+    buffer.seek(0)
+    return Response(
+        buffer.getvalue(),
+        mimetype="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="apishield_report.pdf"'},
+    )
+
+
+@app.route("/history")
+def history_page():
+    entries = get_user_scan_history(session.get("identifier") or session.get("display_name"))
+    return render_template("history.html", entries=entries)
+
+
+@app.route("/learning")
+def learning_page():
+    return render_template("learning.html")
+
+
+@app.route("/about")
+def about_page():
+    return render_template("about.html")
+
+
+@app.route("/profile")
+def profile_page():
+    stats = get_dashboard_stats(session.get("identifier") or session.get("display_name"))
+    return render_template(
+        "profile.html",
+        username=session.get("display_name"),
+        auth_provider=session.get("auth_provider", "local"),
+        identifier=session.get("identifier"),
+        stats=stats,
+    )
+
+
+@app.route("/topic/<topic_name>")
+def topic_page(topic_name):
+    topics = {
+        "api": {
+            "title": "What is an API?",
+            "concept": "An API is a contract that lets software systems communicate with each other.",
+            "importance": "APIs power mobile apps, websites, and cloud services, so securing them is essential.",
+            "example": "A weather app uses an API to fetch forecast data from a server.",
+            "recommendation": "Document your endpoints clearly and apply least-privilege access controls.",
+        },
+        "rest": {
+            "title": "REST API",
+            "concept": "REST uses standard HTTP methods and stateless requests to exchange resources.",
+            "importance": "REST APIs are widely used because they are simple and scalable.",
+            "example": "GET /users retrieves user records while POST /users creates a new one.",
+            "recommendation": "Use clear resource naming and consistent status codes.",
+        },
+        "http-methods": {
+            "title": "HTTP Methods",
+            "concept": "HTTP methods describe what action a client wants to perform.",
+            "importance": "Methods such as GET, POST, PUT, and DELETE must be used carefully.",
+            "example": "GET reads data, while DELETE removes it.",
+            "recommendation": "Restrict dangerous methods and validate permissions on each endpoint.",
+        },
+        "https": {
+            "title": "HTTPS",
+            "concept": "HTTPS encrypts traffic between clients and servers.",
+            "importance": "It protects sensitive data from interception and tampering.",
+            "example": "A login request over HTTPS keeps credentials private.",
+            "recommendation": "Redirect HTTP to HTTPS and use modern TLS settings.",
+        },
+        "authentication": {
+            "title": "Authentication",
+            "concept": "Authentication proves who the client is.",
+            "importance": "It prevents unauthorized users from accessing protected resources.",
+            "example": "A bearer token in the Authorization header identifies the caller.",
+            "recommendation": "Use strong tokens and rotate secrets regularly.",
+        },
+        "authorization": {
+            "title": "Authorization",
+            "concept": "Authorization decides what an authenticated user can do.",
+            "importance": "Even trusted users should only access the resources they need.",
+            "example": "An admin can view all accounts while a normal user can only view their own profile.",
+            "recommendation": "Apply role-based access controls and enforce server-side checks.",
+        },
+        "jwt": {
+            "title": "JWT",
+            "concept": "JWT is a compact token format that carries claims for stateless authentication.",
+            "importance": "JWTs simplify session handling but must be validated carefully.",
+            "example": "A JWT contains an identity claim and an expiration time.",
+            "recommendation": "Verify signatures, use short expiry values, and avoid storing sensitive data in tokens.",
+        },
+        "oauth": {
+            "title": "OAuth",
+            "concept": "OAuth lets users authorize third-party apps without sharing their credentials.",
+            "importance": "It is common for sign-in flows and delegated access.",
+            "example": "A user logs in through Google and grants a mobile app access to a profile.",
+            "recommendation": "Use the authorization code flow and validate redirect URIs carefully.",
+        },
+        "security-headers": {
+            "title": "Security Headers",
+            "concept": "Security headers instruct browsers to apply protective behavior.",
+            "importance": "They help reduce risks such as clickjacking, MIME sniffing, and injection attacks.",
+            "example": "Content-Security-Policy limits which scripts can run on a page.",
+            "recommendation": "Add CSP, HSTS, X-Frame-Options, and X-Content-Type-Options where relevant.",
+        },
+        "owasp": {
+            "title": "OWASP API Security Top 10",
+            "concept": "OWASP highlights common API security weaknesses that developers should understand.",
+            "importance": "It provides a practical checklist for secure API design.",
+            "example": "Broken object level authorization and unrestricted resource consumption are common issues.",
+            "recommendation": "Review the OWASP API Top 10 regularly and test your APIs against it.",
+        },
+    }
+    topic = topics.get(topic_name)
+    if not topic:
+        abort(404)
+    return render_template("topic.html", topic=topic)
+
+
+@app.errorhandler(400)
+def handle_bad_request(error):
+    return render_template("error.html", error_message="The request could not be processed."), 400
+
+
+@app.errorhandler(404)
+def handle_not_found(error):
+    return render_template("error.html", error_message="The page you requested does not exist."), 404
+
+
+@app.errorhandler(500)
+def handle_server_error(error):
+    return render_template("error.html", error_message="The server encountered an unexpected problem while processing your request."), 500
+
+
+@app.route("/error")
+def error_page():
+    return render_template("error.html", error_message="An error occurred while performing the scan.")
 
 
 @app.route("/finding/<int:finding_index>")

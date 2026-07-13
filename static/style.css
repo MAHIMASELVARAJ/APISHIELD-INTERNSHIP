@@ -138,3 +138,22 @@ body {
 .link-secondary {
     color: #475569 !important;
 }
+
+.score-progress {
+    height: 1rem;
+    border-radius: 999px;
+}
+
+.risk-badge {
+    font-size: 0.9rem;
+}
+
+.finding-item {
+    border-left: 3px solid #0d6efd;
+    padding-left: 1rem;
+}
+
+.card-hover:hover {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease;
+}
