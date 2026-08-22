@@ -25,38 +25,133 @@
     </nav>
 
     <div class="container py-5">
-        <div class="card border-0 shadow-sm rounded-4 p-4">
-            <h1 class="h3 fw-bold mb-2">Scan History</h1>
-            <p class="text-secondary mb-4">Every completed scan is stored here for review and learning.</p>
-            {% if entries %}
-            <div class="table-responsive">
-                <table class="table align-middle">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>API URL</th>
-                            <th>Score</th>
-                            <th>Risk</th>
-                            <th>Findings</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for entry in entries %}
-                        <tr>
-                            <td>{{ entry.date }}</td>
-                            <td>{{ entry.api_url }}</td>
-                            <td>{{ entry.score }}</td>
-                            <td>{{ entry.risk_level }}</td>
-                            <td>{{ entry.findings|length }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Scan History</h1>
+                    <p class="text-secondary mb-0">Review past scans, export stored reports, or compare changes side-by-side.</p>
+                </div>
+                <a href="{{ url_for('compare_scans') }}" class="btn btn-outline-primary">Open Comparison Tool</a>
             </div>
+
+            {% if entries %}
+            <form id="compareForm" method="GET" action="{{ url_for('compare_scans') }}">
+                <div class="row g-3 mb-4 align-items-center">
+                    <div class="col-md-6">
+                        <input type="text" id="historySearch" class="form-control" placeholder="Search history by API URL...">
+                    </div>
+                    <div class="col-md-3">
+                        <select id="riskFilter" class="form-select">
+                            <option value="ALL">All Risk Levels</option>
+                            <option value="High">High Risk</option>
+                            <option value="Medium">Medium Risk</option>
+                            <option value="Low">Low Risk</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 text-end">
+                        <button type="submit" id="compareBtn" class="btn btn-primary w-100" disabled>Compare Selected (0/2)</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle table-hover" id="historyTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 40px;">Select</th>
+                                <th>Date</th>
+                                <th>API URL</th>
+                                <th>Score</th>
+                                <th>Risk</th>
+                                <th>Findings</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in entries %}
+                            <tr data-url="{{ entry.api_url | lower }}" data-risk="{{ entry.risk_level }}">
+                                <td>
+                                    <input type="checkbox" class="scan-checkbox form-check-input" value="{{ entry.scan_id }}" onchange="updateCompareSelection(event)">
+                                </td>
+                                <td>{{ entry.date }}</td>
+                                <td class="fw-semibold">{{ entry.api_url }}</td>
+                                <td><span class="badge bg-secondary">{{ entry.score }}%</span></td>
+                                <td>
+                                    {% if entry.risk_level == 'High' %}
+                                        <span class="badge bg-danger">High</span>
+                                    {% elif entry.risk_level == 'Medium' %}
+                                        <span class="badge bg-warning text-dark">Medium</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Low</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ entry.findings|length }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('export_pdf', scan_id=entry.scan_id) }}" class="btn btn-outline-success">PDF</a>
+                                        <a href="{{ url_for('export_csv', scan_id=entry.scan_id) }}" class="btn btn-outline-primary">CSV</a>
+                                        <a href="{{ url_for('export_json', scan_id=entry.scan_id) }}" class="btn btn-outline-warning">JSON</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <input type="hidden" name="scan_id_1" id="scan_id_1">
+                <input type="hidden" name="scan_id_2" id="scan_id_2">
+            </form>
             {% else %}
             <div class="alert alert-info mb-0">No history yet. Perform a scan to start building your learning record.</div>
             {% endif %}
         </div>
     </div>
+
+    <script>
+        const searchInput = document.getElementById('historySearch');
+        const filterSelect = document.getElementById('riskFilter');
+        const tableRows = document.querySelectorAll('#historyTable tbody tr');
+        const checkboxes = document.querySelectorAll('.scan-checkbox');
+        const compareBtn = document.getElementById('compareBtn');
+        const input1 = document.getElementById('scan_id_1');
+        const input2 = document.getElementById('scan_id_2');
+
+        function filterHistory() {
+            const query = searchInput ? searchInput.value.toLowerCase() : '';
+            const risk = filterSelect ? filterSelect.value : 'ALL';
+
+            tableRows.forEach(row => {
+                const urlMatch = row.getAttribute('data-url').includes(query);
+                const riskMatch = risk === 'ALL' || row.getAttribute('data-risk') === risk;
+                if (urlMatch && riskMatch) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        if (searchInput) searchInput.addEventListener('input', filterHistory);
+        if (filterSelect) filterSelect.addEventListener('change', filterHistory);
+
+        function updateCompareSelection(evt) {
+            const selected = Array.from(checkboxes).filter(cb => cb.checked);
+            compareBtn.innerText = `Compare Selected (${selected.length}/2)`;
+
+            if (selected.length === 2) {
+                compareBtn.disabled = false;
+                input1.value = selected[0].value;
+                input2.value = selected[1].value;
+            } else {
+                compareBtn.disabled = true;
+                input1.value = '';
+                input2.value = '';
+            }
+
+            if (selected.length > 2 && evt && evt.target) {
+                evt.target.checked = false;
+                updateCompareSelection();
+            }
+        }
+    </script>
 </body>
 </html>

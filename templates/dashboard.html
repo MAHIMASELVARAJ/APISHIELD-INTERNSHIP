@@ -35,9 +35,28 @@
             </div>
             <div class="col-lg-4">
                 <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
-                    <h2 class="h6 fw-bold">Quick Scan</h2>
+                    <h2 class="h6 fw-bold mb-3">Universal API Scanner</h2>
                     <form method="POST" action="{{ url_for('scan') }}">
                         <input type="url" class="form-control mb-3" name="api_url" placeholder="https://example.com/api" required>
+                        
+                        <div class="mb-3">
+                            <a class="small text-decoration-none text-secondary" data-bs-toggle="collapse" href="#advancedOptions" role="button" aria-expanded="false">
+                                ⚙️ Advanced Scan Options (Auth / Method)
+                            </a>
+                            <div class="collapse mt-2" id="advancedOptions">
+                                <div class="card card-body bg-light border-0 p-3">
+                                    <label class="form-label small fw-semibold">Custom Auth Header (Optional)</label>
+                                    <input type="text" class="form-control form-control-sm mb-2" name="auth_header" placeholder="Bearer eyJhbGci... or Key xyz">
+                                    <label class="form-label small fw-semibold">HTTP Method Probe</label>
+                                    <select name="http_method" class="form-select form-select-sm">
+                                        <option value="GET">Auto / GET</option>
+                                        <option value="POST">POST</option>
+                                        <option value="HEAD">HEAD</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
                         <button class="btn btn-primary w-100">Start Assessment</button>
                     </form>
                 </div>
@@ -87,16 +106,28 @@
             </div>
             <div class="col-lg-5">
                 <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
-                    <h2 class="h5 fw-bold mb-3">Learning Paths</h2>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-2"><a href="{{ url_for('learning_page') }}" class="text-decoration-none">Explore the learning center</a></li>
-                        <li class="mb-2"><a href="{{ url_for('history_page') }}" class="text-decoration-none">Review historical scans</a></li>
-                        <li class="mb-2"><a href="{{ url_for('about_page') }}" class="text-decoration-none">Read the project overview</a></li>
-                        <li><a href="{{ url_for('profile_page') }}" class="text-decoration-none">Open your profile</a></li>
-                    </ul>
+                    <h2 class="h5 fw-bold mb-3">Score Trend</h2>
+                    {% if score_history %}
+                        <div class="score-history-chart">
+                            <div class="chart-title-row">
+                                <span class="chart-kpi">{{ average_score }}% avg</span>
+                                <span class="text-secondary small">Recent scan performance</span>
+                            </div>
+                            <svg class="score-chart-svg" viewBox="0 0 340 170" role="img" aria-label="Security score trend chart">
+                                <line x1="16" y1="148" x2="328" y2="148" class="chart-axis" />
+                                <line x1="16" y1="12" x2="16" y2="148" class="chart-axis" />
+                                <polyline fill="none" stroke="#2563eb" stroke-width="3.5" points="{{ score_chart_points }}" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <div class="small text-secondary mt-2">Trend is based on your most recent scan history.</div>
+                        </div>
+                    {% else %}
+                        <p class="text-secondary mb-0">No trend data yet.</p>
+                    {% endif %}
                 </div>
             </div>
         </div>
+
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-</html>
+</html>

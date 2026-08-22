@@ -74,7 +74,7 @@ def create_user(display_name, identifier_type, identifier_value, password, peppe
     users = load_users()
     identifier_hash = hash_identifier(identifier_type, identifier_value, pepper)
 
-    if any(user["identifier_hash"] == identifier_hash for user in users):
+    if any(user.get("identifier_hash") == identifier_hash for user in users):
         raise ValueError("An account with this email or phone number already exists.")
 
     user_record = {
@@ -120,7 +120,7 @@ def find_user_by_identifier(identifier_type, identifier_value, pepper):
     identifier_hash = hash_identifier(identifier_type, identifier_value, pepper)
 
     for user in users:
-        if user["identifier_hash"] == identifier_hash:
+        if user.get("identifier_hash") == identifier_hash:
             return user
 
     return None

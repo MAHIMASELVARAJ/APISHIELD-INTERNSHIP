@@ -1,10 +1,37 @@
+# Virtual Environments
 venv/
+.venv/
+.venv*/
+env/
+
+# Python Cache & Bytecode
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 .pytest_cache/
+
+# Environment Variables & Secrets
 .env
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+.agents/
+
+# Local Storage & Logs
+users.json
+scan_history.json
+*.log
+*.sqlite3
+*.db
+
+# Screenshots
 screenshots/*.png
 screenshots/*.jpg
 screenshots/*.jpeg
 screenshots/*.gif
+
+# Local application data
+scan_history.json
 users.json

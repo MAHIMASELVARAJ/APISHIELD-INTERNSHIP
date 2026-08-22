@@ -27,10 +27,10 @@
     <div class="container py-5">
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
             <h1 class="h3 fw-bold mb-2">Learning Center</h1>
-            <p class="text-secondary mb-0">Learn the core ideas behind secure API design and the checks used in this platform.</p>
+            <p class="text-secondary mb-0">Learn the core ideas behind secure API design and test your knowledge with interactive quizzes.</p>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-4 mb-5">
             {% set topics = [
                 ('api','What is an API'),
                 ('rest','REST API'),
@@ -53,6 +53,133 @@
             </div>
             {% endfor %}
         </div>
+
+        <!-- Interactive API Security Quiz -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="h4 fw-bold mb-1">Interactive API Security Quiz</h2>
+                    <p class="text-secondary mb-0">Test your understanding of API security indicators and earn your knowledge score!</p>
+                </div>
+                <span class="badge bg-primary px-3 py-2 fs-6" id="quizScoreBadge">Score: 0 / 5</span>
+            </div>
+
+            <div id="quizContainer">
+                <div class="mb-4 p-3 border rounded-3 bg-light">
+                    <h5 class="fw-bold mb-3">1. Which HTTP header prevents browsers from opening an API site inside an iframe (Clickjacking)?</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q1" value="0">
+                        <label class="form-check-label">Strict-Transport-Security</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q1" value="1">
+                        <label class="form-check-label">X-Frame-Options</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q1" value="0">
+                        <label class="form-check-label">Access-Control-Allow-Origin</label>
+                    </div>
+                </div>
+
+                <div class="mb-4 p-3 border rounded-3 bg-light">
+                    <h5 class="fw-bold mb-3">2. What does setting the 'HttpOnly' flag on a cookie do?</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q2" value="1">
+                        <label class="form-check-label">Blocks client-side JavaScript from accessing cookie values</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q2" value="0">
+                        <label class="form-check-label">Ensures cookies are sent over HTTPS only</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q2" value="0">
+                        <label class="form-check-label">Encrypts the payload using AES-256</label>
+                    </div>
+                </div>
+
+                <div class="mb-4 p-3 border rounded-3 bg-light">
+                    <h5 class="fw-bold mb-3">3. What risk is created by configuring 'Access-Control-Allow-Origin: *' with credentials allowed?</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q3" value="0">
+                        <label class="form-check-label">Low response time</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q3" value="1">
+                        <label class="form-check-label">Risky CORS exposure allowing malicious sites to access sensitive data</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q3" value="0">
+                        <label class="form-check-label">JSON parsing error</label>
+                    </div>
+                </div>
+
+                <div class="mb-4 p-3 border rounded-3 bg-light">
+                    <h5 class="fw-bold mb-3">4. What HTTP status code signals that a client has exceeded their API rate limit?</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q4" value="0">
+                        <label class="form-check-label">HTTP 401 Unauthorized</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q4" value="1">
+                        <label class="form-check-label">HTTP 429 Too Many Requests</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q4" value="0">
+                        <label class="form-check-label">HTTP 500 Internal Error</label>
+                    </div>
+                </div>
+
+                <div class="mb-4 p-3 border rounded-3 bg-light">
+                    <h5 class="fw-bold mb-3">5. Why is HTTPS essential for REST APIs handling user authentication?</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q5" value="1">
+                        <label class="form-check-label">It encrypts API credentials in transit to prevent interception</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q5" value="0">
+                        <label class="form-check-label">It reduces server CPU usage</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="q5" value="0">
+                        <label class="form-check-label">It converts XML to JSON automatically</label>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-lg" onclick="checkQuiz()">Submit Quiz Answers</button>
+            </div>
+
+            <div id="quizResult" class="mt-4 alert d-none"></div>
+        </div>
     </div>
+
+    <script>
+        function checkQuiz() {
+            let score = 0;
+            const answers = ['q1', 'q2', 'q3', 'q4', 'q5'];
+            answers.forEach(name => {
+                const selected = document.querySelector(`input[name="${name}"]:checked`);
+                if (selected && selected.value === '1') {
+                    score++;
+                }
+            });
+
+            const badge = document.getElementById('quizScoreBadge');
+            badge.innerText = `Score: ${score} / 5`;
+            
+            const resultDiv = document.getElementById('quizResult');
+            resultDiv.classList.remove('d-none', 'alert-success', 'alert-warning', 'alert-danger');
+
+            if (score === 5) {
+                resultDiv.classList.add('alert-success');
+                resultDiv.innerHTML = "<strong>Outstanding! 🎉</strong> You answered all 5 API security questions correctly!";
+            } else if (score >= 3) {
+                resultDiv.classList.add('alert-warning');
+                resultDiv.innerHTML = `<strong>Good Effort! 👍</strong> You scored ${score}/5. Review the learning topics above to get 100%!`;
+            } else {
+                resultDiv.classList.add('alert-danger');
+                resultDiv.innerHTML = `<strong>Keep Learning! 📚</strong> You scored ${score}/5. Click through the topics above to learn API security concepts!`;
+            }
+        }
+    </script>
 </body>
 </html>

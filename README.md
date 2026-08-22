@@ -1,158 +1,165 @@
-# APIShield
+# APIShield - Universal Educational API Security Platform
 
-APIShield is an educational web application built with Python Flask that helps students and beginners learn the basics of API security assessment. The system performs safe, read-only checks against a provided API URL and explains the findings in a beginner-friendly way.
+**APIShield** is an educational, production-ready web application built with **Python Flask**, **Bootstrap 5**, and **Requests** that enables students, developers, and security enthusiasts to perform safe, comprehensive API security assessments.
 
-## Abstract
+The platform automatically classifies API archetypes (REST JSON/XML, GraphQL, SOAP/WSDL, Authenticated Endpoints, Web Applications), evaluates security headers, CORS policies, cookie flags, rate-limiting, and SSL/TLS certificates, and provides beginner-friendly explanations, framework fix code snippets, OWASP API Security Top 10 mappings, side-by-side scan comparisons, and multi-format report exports.
 
-This project demonstrates how a basic API security scanner can evaluate common security indicators such as HTTPS usage, authentication hints, missing security headers, cookie flags, CORS settings, and rate-limit signals. It is designed for academic use and college project evaluation.
+---
 
-## Objectives
+## 🎯 Abstract & Objectives
 
-- Teach the fundamentals of API security assessment
-- Demonstrate how common API security checks work
-- Provide an easy-to-use educational web interface
-- Encourage safe and responsible learning practices
+- **Educational Assessment**: Provide a hands-on learning tool to evaluate real-world API security configurations safely.
+- **OWASP Top 10 Alignment**: Bridge theoretical cybersecurity concepts with practical vulnerability identification (OWASP API Security Top 10).
+- **Multi-Framework Remediation**: Teach secure coding practices by providing copy-pasteable code fixes in Flask, Express.js, Django, and FastAPI.
+- **Academic & College Project Ready**: Complete workflow with user authentication, dashboard analytics, scan history, comparison tools, learning quizzes, and multi-format export reporting.
 
-## Existing System
+---
 
-The project already included user registration, login, Google OAuth support, scanner logic, analysis logic, and result rendering. These modules were extended to create a more complete and professional application.
+## 🚀 Key Features & Capabilities
 
-## Proposed System
+- **Universal Multi-Protocol Scanner**: Concurrently probes REST APIs, GraphQL endpoints, SOAP/WSDL services, protected endpoints, and web applications.
+- **Concurrent Probe Engine**: Utilizes Python `ThreadPoolExecutor` to run GET/POST probes, OPTIONS queries, GraphQL introspection tests, WSDL checks, OpenAPI path discovery, and TLS certificate inspection in parallel (<300ms execution).
+- **OpenAPI & Endpoint Discovery**: Concurrently checks common API documentation schemas (`/swagger.json`, `/openapi.json`, `/v2/api-docs`, `/api-docs`) and health endpoints (`/health`, `/status`, `/docs`).
+- **Response Stack Trace Leak Inspector**: Detects raw internal unhandled exception dumps (Python tracebacks, Java Spring stack traces, SQL error signatures) in response bodies (`API8:2023 Security Misconfiguration`).
+- **SSL/TLS Certificate Inspection**: Evaluates TLS protocol versions, certificate issuer, and remaining expiration days for `https://` URLs.
+- **Framework Code Remediation Snippets**: Interactive tabbed code fix examples (Flask, Express.js, Django, FastAPI) on finding detail pages.
+- **Side-by-Side Scan Comparison**: Select any two historical scans to compare security scores, risk levels, and vulnerability metrics with instant auto-submitting dropdowns.
+- **History Search & Risk Filtering**: Client-side URL search and risk level filter (High, Medium, Low) for fast record navigation.
+- **Interactive API Security Quiz**: 5-question interactive quiz in the Learning Center with instant score calculation and feedback.
+- **Multi-Format Export Options**: Export non-volatile scan reports in PDF, CSV, Plain Text (`.txt`), JSON, and standalone HTML formats.
+- **Local & Google OAuth Authentication**: Dual login options supporting local accounts (HMAC-SHA256 peppered hashing) and optional Google OAuth sign-in.
 
-The upgraded system adds:
-- a dashboard with scan statistics
-- saved scan history
-- a learning center with topic-based content
-- an about page and profile page
-- improved result pages with severity details and references
-- PDF report export
-- better handling of common scan errors
+---
 
-## Workflow
-
-1. The user registers or logs in.
-2. The user enters an API URL.
-3. The Flask app sends a safe HTTP request.
-4. The response is analyzed for security indicators.
-5. The result page displays the score, risk level, findings, and recommendations.
-6. The user can view history, open learning topics, or export a report.
-
-## Architecture Diagram
+## 🔄 Application Workflow
 
 ```text
-Browser
-  ↓
-Flask App (app.py)
-  ↓
-scanner.py
-  ↓
-analyzer.py
-  ↓
-report.py
-  ↓
-Templates + Static Files
-  ↓
-Results / History / Reports
+1. Authentication Phase
+   User Registers / Logs in → Local Database (users.json) or Google OAuth 2.0.
+
+2. Input & Advanced Scan Configuration
+   User inputs target API URL + Optional Custom Auth Header (Bearer token/API key) + Probe Method.
+
+3. Concurrent Scanning Phase (scanner.py)
+   ├── Main GET/POST Probe Execution
+   ├── OPTIONS HTTP Method & CORS Query
+   ├── GraphQL Introspection Probe ({"query": "{ __schema... }"})
+   ├── SOAP / WSDL Probe (&wsdl query)
+   ├── OpenAPI & Endpoint Discovery (/swagger.json, /openapi.json, /health, /docs)
+   └── SSL/TLS Certificate Inspection (Port 443 socket wrap)
+
+4. Security Analysis & Scoring Phase (analyzer.py)
+   ├── Case-Insensitive Security Header Checks (CSP, HSTS, X-Frame-Options, X-Content-Type-Options)
+   ├── Authentication Challenge Detection (401/403 or WWW-Authenticate)
+   ├── Server Information Banner Leaks (Server, X-Powered-By)
+   ├── Permissive CORS & Credentials Wildcards
+   ├── Cookie Security Flags (Secure, HttpOnly, SameSite)
+   ├── Rate Limiting Signal Detection (X-RateLimit, Retry-After, 429)
+   ├── Response Stack Trace & Exception Leak Inspection
+   ├── API Archetype Classification (GraphQL, SOAP, REST JSON/XML, Protected, HTML)
+   └── OWASP Top 10 Category Mapping + Framework Remediation Snippets
+
+5. Report Building & Analytics (report.py & history_store.py)
+   ├── Generates unique scan_id token (12-char UUID)
+   ├── Computes dashboard KPIs (Total Scans, Average Score, Risk Breakdown)
+   └── Plots Score Trend Chart SVG
+
+6. Review, Comparison & Exporting
+   User reviews findings, compares scans side-by-side, takes quiz, or exports report (PDF, CSV, TXT, JSON, HTML).
 ```
 
-## Folder Structure
+---
+
+## 📂 Project Directory Structure
 
 ```text
 APISHIELD/
-├── app.py
-├── analyzer.py
-├── history_store.py
-├── report.py
-├── scanner.py
-├── user_store.py
-├── users.json
-├── scan_history.json
-├── requirements.txt
-├── README.md
-├── templates/
-│   ├── about.html
-│   ├── dashboard.html
-│   ├── error.html
-│   ├── finding.html
-│   ├── history.html
-│   ├── learning.html
-│   ├── login.html
-│   ├── profile.html
-│   ├── register.html
-│   ├── result.html
-│   └── topic.html
+├── app.py                  # Main Flask application, routing & report export endpoints
+├── analyzer.py             # Security rule engine, OWASP Top 10 mapper & stack trace inspector
+├── scanner.py              # Concurrent multi-protocol scanner, OpenAPI prober & TLS inspector
+├── report.py               # Report payload builder & UUID token generator
+├── history_store.py        # History persistence, legacy scan_id backfilling & dashboard analytics
+├── user_store.py           # User authentication store & HMAC-SHA256 password hashing
+├── requirements.txt        # Python package dependencies
+├── .env.example            # Environment configuration template
+├── .gitignore              # Git ignore rules for clean repository state
+├── README.md               # Complete project documentation
+├── templates/              # Jinja2 HTML templates
+│   ├── about.html          # About page & system architecture overview
+│   ├── compare.html        # Side-by-side scan comparison tool
+│   ├── dashboard.html      # User dashboard & universal scan form
+│   ├── error.html          # Custom error page handler
+│   ├── finding.html        # Detailed finding view with framework remediation code tabs
+│   ├── history.html        # Scan history with search & risk filter
+│   ├── learning.html       # Learning center & 5-question interactive security quiz
+│   ├── login.html          # User login page (Local + Google OAuth)
+│   ├── profile.html        # User profile & scan stats card
+│   ├── register.html       # User registration page
+│   ├── result.html         # Scan results, archetype badge & summary
+│   └── topic.html          # Security topic detail view
 ├── static/
-│   └── style.css
-├── docs/
+│   └── style.css           # Custom UI styling & responsive design rules
+├── docs/                   # Documentation resources
+│   ├── google-oauth-setup.md
 │   └── project-summary.md
-└── screenshots/
+├── screenshots/            # Project UI screenshots directory
+└── tests/                  # Automated unit test suite
+    ├── test_apishield_core.py
+    └── test_google_login.py
 ```
 
-## Technologies Used
+---
 
-- Python 3.11
-- Flask
-- Requests
-- HTML5
-- CSS3
-- Bootstrap 5
-- ReportLab
-- JSON for local storage
+## 🛠️ Installation & Setup
 
-## Modules
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/your-username/APISHIELD.git
+   cd APISHIELD
+   ```
 
-- Authentication module
-- API scan module
-- Analysis and scoring module
-- Report generation module
-- History tracking module
-- Learning center module
-- Profile and dashboard module
+2. **Create a virtual environment & install dependencies**:
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
 
-## Installation
+3. **Configure Environment Variables**:
+   Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
 
-1. Open the project folder.
-2. Install dependencies:
+4. **Run the Application**:
+   ```bash
+   python app.py
+   ```
+
+5. **Open Browser**:
+   Navigate to `http://127.0.0.1:5000/login`.
+
+---
+
+## 🧪 Running Unit Tests
+
+Run the full automated test suite using standard Python `unittest`:
 
 ```bash
-pip install -r requirements.txt
+python -m unittest discover tests
 ```
 
-3. Start the application:
-
-```bash
-python app.py
-```
-
-4. Open the browser at:
-
+Expected Output:
 ```text
-http://127.0.0.1:5000/login
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.627s
+
+OK
 ```
 
-## Usage
+---
 
-- Register a new account or log in.
-- Enter a REST API URL.
-- Click Scan API.
-- Review the score, findings, and recommendations.
-- Open the learning center or history page for more context.
+## 🛡️ Educational Disclaimer
 
-## Screenshots
-
-Place screenshots inside the screenshots folder before final submission, for example:
-- home-page.png
-- scan-result.png
-- export-report.png
-
-## Future Scope
-
-- Add more security checks
-- Support authenticated API testing in a safe educational way
-- Add charts and visual analysis
-- Expand the learning content
-- Improve report formats and export options
-
-## Educational Note
-
-APIShield is intended for learning and awareness only. Use it only on APIs you own or have permission to evaluate.
+APIShield performs safe, read-only HTTP requests for educational and security awareness purposes. Use it only on APIs you own or have explicit authorization to evaluate.

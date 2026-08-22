@@ -22,10 +22,31 @@
                     {% endif %}
                 </div>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 flex-wrap">
                 <form method="POST" action="{{ url_for('export_report') }}">
+                    <input type="hidden" name="scan_id" value="{{ report.scan_id }}">
                     <input type="hidden" name="api_url" value="{{ report.api_url }}">
-                    <button type="submit" class="btn btn-outline-info">Export Report</button>
+                    <button type="submit" class="btn btn-outline-info">Export TXT</button>
+                </form>
+                <form method="POST" action="{{ url_for('export_pdf') }}">
+                    <input type="hidden" name="scan_id" value="{{ report.scan_id }}">
+                    <input type="hidden" name="api_url" value="{{ report.api_url }}">
+                    <button type="submit" class="btn btn-outline-success">Export PDF</button>
+                </form>
+                <form method="POST" action="{{ url_for('export_csv') }}">
+                    <input type="hidden" name="scan_id" value="{{ report.scan_id }}">
+                    <input type="hidden" name="api_url" value="{{ report.api_url }}">
+                    <button type="submit" class="btn btn-outline-primary">Export CSV</button>
+                </form>
+                <form method="POST" action="{{ url_for('export_json') }}">
+                    <input type="hidden" name="scan_id" value="{{ report.scan_id }}">
+                    <input type="hidden" name="api_url" value="{{ report.api_url }}">
+                    <button type="submit" class="btn btn-outline-warning">Export JSON</button>
+                </form>
+                <form method="POST" action="{{ url_for('export_html') }}">
+                    <input type="hidden" name="scan_id" value="{{ report.scan_id }}">
+                    <input type="hidden" name="api_url" value="{{ report.api_url }}">
+                    <button type="submit" class="btn btn-outline-secondary">Export HTML</button>
                 </form>
                 <a href="{{ url_for('index') }}" class="btn btn-outline-light">New Scan</a>
             </div>
@@ -80,9 +101,13 @@
                             <table class="table table-borderless align-middle mb-0">
                                 <tbody>
                                     <tr><th>API URL</th><td>{{ report.api_url }}</td></tr>
+                                    <tr><th>API Archetype</th><td><span class="badge bg-primary fs-6">{{ report.api_archetype or "REST API (JSON)" }}</span></td></tr>
+                                    <tr><th>Probe Method</th><td><span class="badge bg-outline-dark text-dark border">{{ report.method_used or "GET" }}</span></td></tr>
                                     <tr><th>Date</th><td>{{ report.date }}</td></tr>
                                     <tr><th>JSON Response</th><td>{{ "Yes" if report.is_json else "No" }}</td></tr>
                                     <tr><th>Reachable</th><td>{{ "Yes" if report.reachable else "No" }}</td></tr>
+                                    <tr><th>TLS / SSL Cert</th><td>{% if report.tls_info and report.tls_info.valid %}Valid ({{ report.tls_info.issuer }}, {{ report.tls_info.days_remaining }} days remaining){% elif report.tls_info %}Certificate Issue: {{ report.tls_info.error }}{% else %}Plain HTTP / No TLS{% endif %}</td></tr>
+                                    <tr><th>Discovered Endpoints</th><td>{% if report.discovered_endpoints %}{% for ep in report.discovered_endpoints %}<span class="badge bg-success-subtle text-success me-1">{{ ep.path }}</span>{% endfor %}{% else %}None detected{% endif %}</td></tr>
                                     <tr><th>Server Information</th><td>{{ report.server_header or "Not exposed" }}</td></tr>
                                     <tr><th>Allowed Methods</th><td>{{ report.allow_methods or "Not reported" }}</td></tr>
                                     <tr><th>CORS Origin</th><td>{{ report.cors_origin or "Not reported" }}</td></tr>
@@ -117,10 +142,13 @@
                                             <h3 class="h6 fw-bold mb-0">{{ finding.title }}</h3>
                                             <span class="badge bg-secondary">{{ finding.severity }}</span>
                                         </div>
+                                        {% if finding.owasp_category %}
+                                            <div class="mb-2"><span class="badge bg-dark text-warning border border-warning-subtle small">{{ finding.owasp_category }}</span></div>
+                                        {% endif %}
                                         <p class="text-secondary mb-3">{{ finding.explanation | truncate(110, True) }}</p>
                                         <div class="d-flex justify-content-between align-items-center">
                                             <small class="text-secondary">Severity: {{ finding.severity }}</small>
-                                            <a href="{{ url_for('finding_detail', finding_index=loop.index0) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                            <a href="{{ url_for('finding_detail', finding_index=loop.index0, scan_id=report.scan_id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
                                                 View Details
                                             </a>
                                         </div>

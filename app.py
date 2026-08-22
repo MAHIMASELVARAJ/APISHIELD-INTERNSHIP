@@ -1,10 +1,13 @@
+import csv
+import json
 import os
 import threading
 import uuid
 import webbrowser
-from io import BytesIO
+from io import BytesIO, StringIO
 
 from authlib.integrations.flask_client import OAuth
+from dotenv import load_dotenv
 from flask import (
     Flask,
     Response,
@@ -19,8 +22,14 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-from history_store import append_scan_history, get_dashboard_stats, get_user_scan_history
+from history_store import (
+    append_scan_history,
+    get_dashboard_stats,
+    get_scan_by_id,
+    get_user_scan_history,
+)
 from report import build_report
+
 from scanner import scan_api
 from user_store import (
     create_user,
@@ -33,6 +42,7 @@ from user_store import (
 
 
 app = Flask(__name__)
+load_dotenv()
 
 APP_URL = "http://127.0.0.1:5000/login"
 app.secret_key = os.environ.get(
@@ -102,7 +112,7 @@ def require_login():
 
 @app.route("/", methods=["GET"])
 def index():
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("login"))
 
 @app.route("/dashboard")
 def dashboard():
@@ -110,12 +120,14 @@ def dashboard():
     return render_template(
         "dashboard.html",
         username=session.get("display_name"),
-        total_scans=stats["total_scans"],
-        average_score=stats["average_score"],
-        high_risk=stats["high_risk"],
-        medium_risk=stats["medium_risk"],
-        low_risk=stats["low_risk"],
-        recent_scan=stats["recent_scan"],
+        total_scans=stats.get("total_scans", 0),
+        average_score=stats.get("average_score", 0),
+        high_risk=stats.get("high_risk", 0),
+        medium_risk=stats.get("medium_risk", 0),
+        low_risk=stats.get("low_risk", 0),
+        recent_scan=stats.get("recent_scan"),
+        score_history=stats.get("score_history", []),
+        score_chart_points=stats.get("score_chart_points", ""),
     )
 
 @app.route("/register", methods=["GET", "POST"])
@@ -199,7 +211,7 @@ def google_login():
     if not google_oauth_ready():
         return render_template(
             "login.html",
-            error="Google sign-in is not configured in this workspace.",
+            error="Google sign-in is not configured for this deployment. Use local login or add OAuth credentials to enable Google login.",
             google_login_enabled=False,
         )
 
@@ -278,49 +290,90 @@ def start_browser():
     threading.Timer(1.0, open_browser).start()
 
 
+def resolve_report(req):
+    """Resolve report payload from scan_id, session cache, history, or target URL."""
+    scan_id = req.form.get("scan_id") or req.args.get("scan_id")
+    if scan_id:
+        report = get_scan_by_id(scan_id)
+        if report:
+            return report
+
+    report_token = session.get("report_token")
+    if report_token and report_token in REPORT_CACHE:
+        return REPORT_CACHE[report_token]
+
+    api_url = (req.form.get("api_url") or req.args.get("api_url") or "").strip()
+    if api_url:
+        scan_result = scan_api(api_url)
+        report = build_report(scan_result)
+        report["error"] = scan_result.get("error")
+        return report
+
+    user_key = session.get("identifier") or session.get("display_name")
+    if user_key:
+        history = get_user_scan_history(user_key)
+        if history:
+            return history[0]
+
+    return None
+
+
 @app.route("/scan", methods=["POST"])
 def scan():
     api_url = request.form.get("api_url", "").strip()
-    scan_result = scan_api(api_url)
+    auth_header = request.form.get("auth_header", "").strip()
+    http_method = request.form.get("http_method", "GET").strip()
+
+    custom_headers = {}
+    if auth_header:
+        if ":" in auth_header:
+            k, v = auth_header.split(":", 1)
+            custom_headers[k.strip()] = v.strip()
+        else:
+            custom_headers["Authorization"] = auth_header
+
+    scan_result = scan_api(api_url, custom_headers=custom_headers, http_method=http_method)
     report = build_report(scan_result)
     report["error"] = scan_result.get("error")
     report_token = uuid.uuid4().hex
     REPORT_CACHE[report_token] = report
     session["report_token"] = report_token
+    session["last_scan_id"] = report.get("scan_id")
     append_scan_history(session, report)
     return render_template("result.html", report=report)
 
 
-@app.route("/export-report", methods=["POST"])
+
+@app.route("/export-report", methods=["GET", "POST"])
 def export_report():
-    api_url = request.form.get("api_url", "").strip()
-    scan_result = scan_api(api_url)
-    report = build_report(scan_result)
-    report["error"] = scan_result.get("error")
+    report = resolve_report(request)
+    if not report:
+        return redirect(url_for("dashboard"))
 
     lines = [
         "APIShield Educational API Security Assessment Report",
-        f"API URL: {report['api_url']}",
-        f"Date: {report['date']}",
-        f"Status Code: {report['status_code'] if report['status_code'] is not None else 'N/A'}",
-        f"Response Time: {report['response_time'] if report['response_time'] is not None else 'N/A'} seconds",
-        f"JSON Response: {'Yes' if report['is_json'] else 'No'}",
-        f"Reachable: {'Yes' if report['reachable'] else 'No'}",
-        f"Server Information: {report['server_header'] or 'Not exposed'}",
-        f"Allowed Methods: {report['allow_methods'] or 'Not reported'}",
-        f"CORS Origin: {report['cors_origin'] or 'Not reported'}",
-        f"CORS Credentials: {report['cors_credentials'] or 'Not reported'}",
+        f"Scan ID: {report.get('scan_id', 'N/A')}",
+        f"API URL: {report.get('api_url')}",
+        f"Date: {report.get('date')}",
+        f"Status Code: {report.get('status_code') if report.get('status_code') is not None else 'N/A'}",
+        f"Response Time: {report.get('response_time') if report.get('response_time') is not None else 'N/A'} seconds",
+        f"JSON Response: {'Yes' if report.get('is_json') else 'No'}",
+        f"Reachable: {'Yes' if report.get('reachable') else 'No'}",
+        f"Server Information: {report.get('server_header') or 'Not exposed'}",
+        f"Allowed Methods: {report.get('allow_methods') or 'Not reported'}",
+        f"CORS Origin: {report.get('cors_origin') or 'Not reported'}",
+        f"CORS Credentials: {report.get('cors_credentials') or 'Not reported'}",
         "Set-Cookie Headers: "
         + (
-            ", ".join(report["set_cookie_headers"])
-            if report["set_cookie_headers"]
+            ", ".join(report.get("set_cookie_headers", []))
+            if report.get("set_cookie_headers")
             else "Not reported"
         ),
-        f"Rate Limit: {report['rate_limit_limit'] or 'Not reported'}",
-        f"Rate Limit Remaining: {report['rate_limit_remaining'] or 'Not reported'}",
-        f"Retry-After: {report['rate_limit_retry_after'] or 'Not reported'}",
-        f"Security Score: {report['score'] if not report['error'] else 'N/A'}",
-        f"Risk Level: {report['risk_level'] if not report['error'] else 'N/A'}",
+        f"Rate Limit: {report.get('rate_limit_limit') or 'Not reported'}",
+        f"Rate Limit Remaining: {report.get('rate_limit_remaining') or 'Not reported'}",
+        f"Retry-After: {report.get('rate_limit_retry_after') or 'Not reported'}",
+        f"Security Score: {report.get('score') if not report.get('error') else 'N/A'}",
+        f"Risk Level: {report.get('risk_level') if not report.get('error') else 'N/A'}",
         "",
         "Findings:",
     ]
@@ -329,7 +382,7 @@ def export_report():
         for finding in report["findings"]:
             lines.extend(
                 [
-                    f"- {finding['title']} [{finding['severity']}]",
+                    f"- {finding['title']} [{finding['severity']}] ({finding.get('owasp_category', '')})",
                     f"  What is it? {finding['explanation']}",
                     f"  Why is it important? {finding['impact']}",
                     f"  Recommendation: {finding['recommendation']}",
@@ -342,7 +395,7 @@ def export_report():
         lines.extend(["", f"Error: {report['error']}"])
 
     report_text = "\n".join(lines)
-    filename = "apishield_report.txt"
+    filename = f"apishield_report_{report.get('scan_id', 'export')}.txt"
 
     return Response(
         report_text,
@@ -353,12 +406,11 @@ def export_report():
     )
 
 
-@app.route("/export-pdf", methods=["POST"])
+@app.route("/export-pdf", methods=["GET", "POST"])
 def export_pdf():
-    api_url = request.form.get("api_url", "").strip()
-    scan_result = scan_api(api_url)
-    report = build_report(scan_result)
-    report["error"] = scan_result.get("error")
+    report = resolve_report(request)
+    if not report:
+        return redirect(url_for("dashboard"))
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
@@ -367,11 +419,11 @@ def export_pdf():
 
     story.append(Paragraph("APIShield Educational Report", styles["Title"]))
     story.append(Spacer(1, 12))
+    story.append(Paragraph(f"Scan ID: {report.get('scan_id', 'N/A')}", styles["BodyText"]))
     story.append(Paragraph(f"API URL: {report.get('api_url')}", styles["BodyText"]))
     story.append(Paragraph(f"Date: {report.get('date')}", styles["BodyText"]))
     story.append(Paragraph(f"Status Code: {report.get('status_code') if report.get('status_code') is not None else 'N/A'}", styles["BodyText"]))
     story.append(Paragraph(f"HTTPS: {'Yes' if report.get('api_url', '').startswith('https') else 'No'}", styles["BodyText"]))
-    story.append(Paragraph(f"Authentication: {'Detected' if report.get('status_code') in (401, 403) else 'Not detected'}", styles["BodyText"]))
     story.append(Paragraph(f"Security Score: {report.get('score')}", styles["BodyText"]))
     story.append(Paragraph(f"Risk Level: {report.get('risk_level')}", styles["BodyText"]))
     story.append(Spacer(1, 12))
@@ -380,7 +432,7 @@ def export_pdf():
     if findings:
         story.append(Paragraph("Findings", styles["Heading2"]))
         for finding in findings:
-            story.append(Paragraph(f"- {finding.get('title')} [{finding.get('severity')}]", styles["BodyText"]))
+            story.append(Paragraph(f"- {finding.get('title')} [{finding.get('severity')}] - {finding.get('owasp_category', '')}", styles["BodyText"]))
             story.append(Paragraph(f"Explanation: {finding.get('explanation')}", styles["BodyText"]))
             story.append(Paragraph(f"Recommendation: {finding.get('recommendation')}", styles["BodyText"]))
             story.append(Spacer(1, 6))
@@ -389,10 +441,95 @@ def export_pdf():
 
     doc.build(story)
     buffer.seek(0)
+    filename = f"apishield_report_{report.get('scan_id', 'export')}.pdf"
     return Response(
         buffer.getvalue(),
         mimetype="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="apishield_report.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.route("/export-csv", methods=["GET", "POST"])
+def export_csv():
+    report = resolve_report(request)
+    if not report:
+        return redirect(url_for("dashboard"))
+
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Scan ID", "API URL", "Date", "Status Code", "Score", "Risk Level", "Finding", "Severity", "OWASP Category"])
+
+    for finding in report.get("findings", []):
+        writer.writerow([
+            report.get("scan_id"),
+            report.get("api_url"),
+            report.get("date"),
+            report.get("status_code"),
+            report.get("score"),
+            report.get("risk_level"),
+            finding.get("title"),
+            finding.get("severity"),
+            finding.get("owasp_category", ""),
+        ])
+
+    response_text = output.getvalue()
+    filename = f"apishield_report_{report.get('scan_id', 'export')}.csv"
+    return Response(
+        response_text,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.route("/export-json", methods=["GET", "POST"])
+def export_json():
+    report = resolve_report(request)
+    if not report:
+        return redirect(url_for("dashboard"))
+
+    json_data = json.dumps(report, indent=2)
+    filename = f"apishield_report_{report.get('scan_id', 'export')}.json"
+
+    return Response(
+        json_data,
+        mimetype="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.route("/export-html", methods=["GET", "POST"])
+def export_html():
+    report = resolve_report(request)
+    if not report:
+        return redirect(url_for("dashboard"))
+
+    html_content = render_template("result.html", report=report)
+    filename = f"apishield_report_{report.get('scan_id', 'export')}.html"
+
+    return Response(
+        html_content,
+        mimetype="text/html",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+
+@app.route("/compare", methods=["GET", "POST"])
+def compare_scans():
+    scan_id_1 = request.form.get("scan_id_1") or request.args.get("scan_id_1")
+    scan_id_2 = request.form.get("scan_id_2") or request.args.get("scan_id_2")
+
+    scan1 = get_scan_by_id(scan_id_1) if scan_id_1 else None
+    scan2 = get_scan_by_id(scan_id_2) if scan_id_2 else None
+
+    user_key = session.get("identifier") or session.get("display_name")
+    history = get_user_scan_history(user_key)
+
+    return render_template(
+        "compare.html",
+        scan1=scan1,
+        scan2=scan2,
+        history=history,
     )
 
 
@@ -526,11 +663,7 @@ def error_page():
 
 @app.route("/finding/<int:finding_index>")
 def finding_detail(finding_index):
-    report_token = session.get("report_token")
-    if not report_token:
-        return redirect(url_for("index"))
-
-    report = REPORT_CACHE.get(report_token)
+    report = resolve_report(request)
     if not report:
         return redirect(url_for("index"))
 
